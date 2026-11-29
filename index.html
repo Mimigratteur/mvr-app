@@ -1512,7 +1512,7 @@ body.scene-dark #osmd-render-target svg{filter:invert(.9) hue-rotate(180deg)}
       <rect x="22" y="43" width="96" height="17" rx="8.5" fill="#6BA5F2"></rect>
       <rect x="26" y="70" width="72" height="12" rx="6" fill="#4A5468"></rect>
       <rect x="26" y="90" width="44" height="12" rx="6" fill="#3A4354"></rect>
-    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.48</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
+    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.49</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
 </div>
 
 <div id="pages">
@@ -1945,13 +1945,10 @@ Am | F | C | G"></textarea>
 
       <!-- Édition désormais dans l'écran Scène — élément gardé (masqué)
            car lycCreate() lit toujours sa valeur. -->
-      <div>
-        <div style="font-size:12px;color:var(--tx2);margin-bottom:6px">
-          Résultat après nettoyage — corrige directement si besoin (accords sur une ligne, paroles sur la ligne suivante) :
-        </div>
-        <textarea id="lyc-text" style="min-height:260px;width:100%;box-sizing:border-box;font-family:monospace;font-size:12px;line-height:1.5"></textarea>
+      <div class="row">
+        <button class="btn-g" onclick="lycCreate()">✓ Valider et créer le morceau</button>
+        <button onclick="lycReset()">Annuler</button>
       </div>
-
       <div class="mrow"><label>Titre</label>
         <input type="text" id="lyc-name" placeholder="Nom du morceau">
       </div>
@@ -1969,10 +1966,13 @@ Am | F | C | G"></textarea>
       <div class="mrow"><label>BPM</label>
         <input type="number" id="lyc-bpm" placeholder="120" min="40" max="300">
       </div>
-      <div class="row">
-        <button class="btn-g" onclick="lycCreate()">✓ Valider et créer le morceau</button>
-        <button onclick="lycReset()">Annuler</button>
+      <div>
+        <div style="font-size:12px;color:var(--tx2);margin-bottom:6px">
+          Résultat après nettoyage — corrige directement si besoin (accords sur une ligne, paroles sur la ligne suivante) :
+        </div>
+        <textarea id="lyc-text" style="min-height:200px;width:100%;box-sizing:border-box;font-family:monospace;font-size:12px;line-height:1.5"></textarea>
       </div>
+
     </div>
   </div>
 
@@ -14966,7 +14966,7 @@ function lycProcessRaw(_0x4f950c, _0x20ae4a, _review) {
     var _pb = document.getElementById("lyc-paste-block"); if (_pb) _pb.style.display = "none";
     var _rs = document.getElementById("lyc-result"); _rs.style.display = "flex";
     lycStatus(_info + " — vérifie, corrige si besoin, puis valide.", "var(--G)");
-    try { _rs.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (_e) {}
+    try { document.getElementById("lyc-status").scrollIntoView({ behavior: "smooth", block: "start" }); } catch (_e) {}
     return;
   }
   lycStatus(_info + " — création du morceau…", "var(--G)");
@@ -17980,7 +17980,7 @@ $('grille').value=S.text; fillSongs(); renderStyles(); syncCtl(); rebuild();
 <!-- Marqueur de version — mis à jour à chaque livraison -->
 <div style="position:fixed;bottom:2px;right:6px;font-size:9px;color:var(--tx3);
             opacity:.5;z-index:10;font-family:var(--font-mono);pointer-events:none">
-  v2.191.48 · 29/11/2026 15:00<span id="license-watermark"></span>
+  v2.191.49 · 29/11/2026 16:00<span id="license-watermark"></span>
 </div>
 <script>
   if(typeof LICENSED_TO === 'string' && LICENSED_TO.trim()){
