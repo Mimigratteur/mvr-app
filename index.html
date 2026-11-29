@@ -1187,6 +1187,16 @@ html body.touch-ui #tab-stage-inner{max-width:1700px;margin-left:auto;margin-rig
 #tab-sheet select option,#nav-menu select option,#sc-pop select option,.nm-speed select option,.nm-sel select option{background:#1B212C!important;color:#E8ECF2!important}
 .nm-sel,.nm-speed,#nav-menu .nm-grid button,#tab-sheet.nm-open .sh-r{-webkit-user-select:none;user-select:none}
 #tab-sheet select,#nav-menu select,#sc-pop select{color-scheme:dark}
+/* v2.191.43 : vue Paroles « chanteur » — police moderne, pastilles d'accords, titres de section, défilement doux avec la ligne précédente encore visible */
+.lyr-text{font-family:"Inter","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif!important;font-weight:600!important;letter-spacing:.01em}
+.lyr-chord{font-family:"Inter","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif!important;font-weight:700;font-size:.78em!important;border-radius:.6em!important}
+.lyr-wrap{padding-top:1.55em!important;line-height:1.2}
+.lyr-row{position:relative}
+.lyr-row.has-sec .lyr-wrap{margin-top:20px}
+.lyr-sec{position:absolute;left:5%;top:8px;font-family:"Inter","Segoe UI",system-ui,sans-serif;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#6BA5F2}
+body.scene-dark #stage.lyr-theme .lyr-sec{color:#8DB8F5}
+#runner:has(.lyr-row){transition:transform .6s cubic-bezier(.22,.7,.2,1)}
+.s-row.lyr-row.prev{opacity:.32}
 body.touch-ui[data-back="1"]:not([data-page="scene"]) #nav-back{display:none!important}
 body.touch-ui[data-back="1"]:not([data-page="scene"]) #topbar h1{cursor:pointer}
 #nav-menu .nm-hub{padding:0 10px 4px}
@@ -1502,7 +1512,7 @@ body.scene-dark #osmd-render-target svg{filter:invert(.9) hue-rotate(180deg)}
       <rect x="22" y="43" width="96" height="17" rx="8.5" fill="#6BA5F2"></rect>
       <rect x="26" y="70" width="72" height="12" rx="6" fill="#4A5468"></rect>
       <rect x="26" y="90" width="44" height="12" rx="6" fill="#3A4354"></rect>
-    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.42</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
+    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.43</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
 </div>
 
 <div id="pages">
@@ -10392,6 +10402,13 @@ function lycMeasureCharWidth(_0x549400) {
   _charWidthCache[_0x549400] = _0x3f81bd;
   return _0x3f81bd;
 }
+function lycTextWidthEm(_txt, _px) {
+  try {
+    var _c = lycTextWidthEm._c || (lycTextWidthEm._c = document.createElement("canvas").getContext("2d"));
+    _c.font = '600 100px "Inter","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif';
+    return _c.measureText(_txt).width / 100;
+  } catch (_e) { return (_txt || "").length * 0.55; }
+}
 function renderSceneLyrics(_0x2dd84b, _0x549452, _0x42462c) {
   var _0x564b8f = _0x552966;
   var _0x292af7 = _0x4bc6f9;
@@ -10400,6 +10417,7 @@ function renderSceneLyrics(_0x2dd84b, _0x549452, _0x42462c) {
   var _0x179f6b = Math.floor(_0x9cb42c / 4);
   var _0x597736 = _0x2dd84b.lyrics.replace(/\r/g, "").split("\n");
   var _0x2a479a = -1;
+  var _lycSecName = "";
   var _0x2d8f0b = 0;
   while (_0x2d8f0b < _0x597736.length && _0x597736[_0x2d8f0b].trim() === "") {
     _0x2d8f0b++;
@@ -10415,6 +10433,7 @@ function renderSceneLyrics(_0x2dd84b, _0x549452, _0x42462c) {
     }
     if (_0x4cb618.trim().charAt(0) === "[") {
       _0x2a479a++;
+      _lycSecName = _0x4cb618.trim().replace(/^\[|\]$/g, "");
       _0x2d8f0b++;
       continue;
     }
@@ -10427,7 +10446,7 @@ function renderSceneLyrics(_0x2dd84b, _0x549452, _0x42462c) {
     if (lycIsChordLine(_0x4cb618)) {
       _0x2b6090 = lycExtractChordPositions(_0x4cb618);
       _0x254bbf = _0x2d8f0b + 1 < _0x597736.length ? _0x597736[_0x2d8f0b + 1] : "";
-      _0x2d8f0b += 2;
+      if (/^\s*\[/.test(_0x254bbf) || !_0x254bbf.trim() || lycIsChordLine(_0x254bbf)) { _0x254bbf = ""; _0x2d8f0b += 1; } else _0x2d8f0b += 2;
       _0x2b6090 = lycSnapChordsToWords(_0x2b6090, _0x254bbf);
     } else {
       _0x254bbf = _0x4cb618;
@@ -10437,6 +10456,7 @@ function renderSceneLyrics(_0x2dd84b, _0x549452, _0x42462c) {
     _0x1aed86.className = "s-row lyr-row";
     _0x1aed86.style.height = _0x179f6b + "px";
     _0x1aed86.dataset.sc = (Math.max(_0x2a479a, 0) % 8).toString();
+    if (_lycSecName) { var _sec = document.createElement("div"); _sec.className = "lyr-sec"; _sec.textContent = _lycSecName; _0x1aed86.appendChild(_sec); _0x1aed86.classList.add("has-sec"); _lycSecName = ""; }
     var _0x1064c3 = document.createElement("div");
     _0x1064c3.className = "lyr-wrap";
     _0x1064c3.style.fontSize = _0x42462c + "px";
@@ -10447,7 +10467,7 @@ function renderSceneLyrics(_0x2dd84b, _0x549452, _0x42462c) {
         var _0x1a41dd = _0x292af7;
         var _0x5a6f68 = document.createElement("span");
         _0x5a6f68.className = "chord lyr-chord";
-        _0x5a6f68.style.left = _0x492f1e.col * _0x2710d4 + "px";
+        _0x5a6f68.style.left = lycTextWidthEm(_0x254bbf.slice(0, _0x492f1e.col), _0x42462c) + "em";
         var _0x6d9474 = transposeChord(_0x492f1e.chord, transposeOff, _0x549452);
         _0x5a6f68.textContent = _0x6d9474;
         _0x5a6f68.dataset.chord = _0x6d9474;
@@ -10488,7 +10508,7 @@ function renderSceneLyrics(_0x2dd84b, _0x549452, _0x42462c) {
     var _0x3c2cf9 = _0x42462c;
     var _0x4c245e = Math.max(14, _0x42462c * 0.45);
     var _0x3b91d9 = 0;
-    while (_0x5822aa.scrollWidth > _0x51dcfd && _0x3c2cf9 > _0x4c245e && _0x3b91d9 < 30) {
+    while ((_0x5822aa.scrollWidth > _0x51dcfd || _0x5822aa.offsetHeight > _0x179f6b * 0.7) && _0x3c2cf9 > _0x4c245e && _0x3b91d9 < 60) {
       _0x3c2cf9 -= 1;
       _0x5822aa.style.fontSize = _0x3c2cf9 + "px";
       _0x3b91d9++;
@@ -10547,15 +10567,19 @@ function applyTransform() {
   var _0x4f674c = _0x4bc6f9;
   var _0xa2f637 = document.getElementById("stage").clientHeight || 300;
   var _0x7cd91 = Math.floor(_0xa2f637 / 4);
-  var _0x37dc25 = -(curRowIdx * _0x7cd91);
+  var _lyrMode = !!document.querySelector("#runner .lyr-row");
+  var _0x37dc25 = -(curRowIdx * _0x7cd91) + (_lyrMode ? Math.round(_0x7cd91 * 0.5) : 0);
   document.getElementById("runner").style.transform = "translate3d(0px," + _0x37dc25 + "px,0)";
   var _0x4e17a8 = getRows();
   _0x4e17a8.forEach(function (_0x53a0ad, _0x2faeb6) {
     var _0x10cc2a = _0x240568;
     var _0x590cd = _0x4f674c;
-    _0x53a0ad.classList.remove("active", "next", "hidden");
+    _0x53a0ad.classList.remove("active", "next", "hidden", "prev");
     var _0xca471d = _0x2faeb6 - curRowIdx;
-    if (_0xca471d === 0) {
+    if (_lyrMode && _0xca471d === -1) {
+      _0x53a0ad.classList.add("prev");
+      _0x53a0ad.style.opacity = "0.32";
+    } else if (_0xca471d === 0) {
       _0x53a0ad.classList.add("active");
       _0x53a0ad.style.opacity = "1";
     } else if (_0xca471d === 1) {
@@ -17857,7 +17881,7 @@ $('grille').value=S.text; fillSongs(); renderStyles(); syncCtl(); rebuild();
 <!-- Marqueur de version — mis à jour à chaque livraison -->
 <div style="position:fixed;bottom:2px;right:6px;font-size:9px;color:var(--tx3);
             opacity:.5;z-index:10;font-family:var(--font-mono);pointer-events:none">
-  v2.191.42 · 28/11/2026 09:00<span id="license-watermark"></span>
+  v2.191.43 · 29/11/2026 10:00<span id="license-watermark"></span>
 </div>
 <script>
   if(typeof LICENSED_TO === 'string' && LICENSED_TO.trim()){
