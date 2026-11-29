@@ -1161,6 +1161,9 @@ body.touch-ui #nav-menu .nm-grid button:active,
 #tab-sheet.nm-open #tab-sheet-more .sh-navrow button:active{
   transform:translateY(1px) scale(.985);
   box-shadow:inset 0 2px 5px rgba(0,0,0,.45),0 1px 2px rgba(0,0,0,.3)!important}
+/* v2.191.58 : tout en bleu sur l'écran Importer */
+html body #page-pdf .import-card .import-card-icon{color:#6BA5F2!important;font-size:0}
+html body #page-pdf .import-card .btn-g{background-image:linear-gradient(180deg,#5B9BEF,#3F7FD8)!important;background-color:#4A8CE6!important;color:#fff!important;border:none!important}
 /* v2.191.57 : cartes d'import = même relief que les tuiles du menu */
 html body #page-pdf .import-card{border:none!important;border-radius:18px!important;background-color:#232A38!important;
   background-image:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.015))!important;
@@ -1522,7 +1525,7 @@ body.scene-dark #osmd-render-target svg{filter:invert(.9) hue-rotate(180deg)}
       <rect x="22" y="43" width="96" height="17" rx="8.5" fill="#6BA5F2"></rect>
       <rect x="26" y="70" width="72" height="12" rx="6" fill="#4A5468"></rect>
       <rect x="26" y="90" width="44" height="12" rx="6" fill="#3A4354"></rect>
-    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.57</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
+    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.58</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
 </div>
 
 <div id="pages">
@@ -1790,13 +1793,13 @@ body.scene-dark #osmd-render-target svg{filter:invert(.9) hue-rotate(180deg)}
     <div id="unified-drop-zone" class="import-card" onclick="document.getElementById(&#39;unified-input&#39;).click()" ondragover="unifiedDzOver(event)" ondragleave="unifiedDzLeave()" ondrop="unifiedDzDrop(event)">
       <input type="file" id="unified-input" multiple="" onchange="unifiedLoadFiles(this.files)">
       <div class="import-card-inner">
-        <div class="import-card-icon">📥</div>
+        <div class="import-card-icon"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11"/><path d="M7.5 10 12 14.5 16.5 10"/><path d="M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15"/></svg></div>
         <div>
           <div class="import-card-text">Déposer un ou plusieurs fichiers</div>
           <div class="import-card-sub">PDF, Word, photo, Guitar Pro, MusicXML, audio…</div>
         </div>
         <button class="btn-g btn-sm" onclick="event.stopPropagation();
-                document.getElementById(&#39;unified-input&#39;).click()">📂 Choisir</button>
+                document.getElementById(&#39;unified-input&#39;).click()">Choisir</button>
       </div>
     </div>
 
@@ -1827,12 +1830,12 @@ body.scene-dark #osmd-render-target svg{filter:invert(.9) hue-rotate(180deg)}
     <div id="lyc-paste-block" style="margin-top:14px">
       <div class="import-card" style="cursor:pointer" onclick="lycPasteFromClipboard()">
         <div class="import-card-inner">
-          <div class="import-card-icon">📋</div>
+          <div class="import-card-icon"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4.5" width="14" height="16.5" rx="2"/><path d="M9 4.5V3.5h6v1"/><path d="M8.5 11h7M8.5 14.5h7M8.5 18h4"/></svg></div>
           <div>
             <div class="import-card-text">Coller un texte</div>
             <div class="import-card-sub">Paroles + accords copiés (Ultimate Guitar…)</div>
           </div>
-          <button class="btn-g btn-sm" onclick="event.stopPropagation(); lycPasteFromClipboard()">📋 Coller</button>
+          <button class="btn-g btn-sm" onclick="event.stopPropagation(); lycPasteFromClipboard()">Coller</button>
         </div>
       </div>
       <textarea id="lyc-paste" oninput="if ((this.value||'').trim().length > 20) { clearTimeout(window._lycT); window._lycT = setTimeout(lycLoadPaste, 400); }" onclick="if (!this.value) lycTryClip(this)" onpaste="setTimeout(function(){ if ((document.getElementById('lyc-paste').value||'').trim().length > 20) lycLoadPaste(); }, 250)" style="min-height:140px;width:100%;box-sizing:border-box;font-family:monospace;font-size:12px;margin-top:8px;display:none;-webkit-user-select:text;user-select:text;touch-action:manipulation" placeholder="Colle ici le texte copié (accords au-dessus des paroles).&#10;Les en-têtes, pubs et boutons du site seront retirés automatiquement."></textarea>
@@ -1856,7 +1859,7 @@ body.scene-dark #osmd-render-target svg{filter:invert(.9) hue-rotate(180deg)}
           <div class="import-card-sub">partition, lead sheet, tablature</div>
         </div>
         <button class="btn-g btn-sm" onclick="event.stopPropagation();
-                document.getElementById(&#39;pdf-input&#39;).click()">📂 Choisir</button>
+                document.getElementById(&#39;pdf-input&#39;).click()">Choisir</button>
       </div>
     </div>
   </div>
@@ -1940,7 +1943,7 @@ Am | F | C | G"></textarea>
             <div class="import-card-sub">.docx, .pdf, .txt, Guitar Pro, MusicXML, Capella</div>
           </div>
           <button class="btn-g btn-sm" onclick="event.stopPropagation();
-                  document.getElementById(&#39;lyc-input&#39;).click()">📂 Choisir</button>
+                  document.getElementById(&#39;lyc-input&#39;).click()">Choisir</button>
         </div>
       </div>
     </div>
@@ -1997,7 +2000,7 @@ Am | F | C | G"></textarea>
           <div class="import-card-sub">.jpg, .png, .pdf — plusieurs photos = plusieurs pages, dans l'ordre choisi</div>
         </div>
         <button class="btn-g btn-sm" onclick="event.stopPropagation();
-                document.getElementById(&#39;img-input&#39;).click()">📂 Choisir</button>
+                document.getElementById(&#39;img-input&#39;).click()">Choisir</button>
       </div>
     </div>
     <!-- Partition (mélodie + accords + paroles) qui ne se convertit pas
@@ -2015,7 +2018,7 @@ Am | F | C | G"></textarea>
           <div class="import-card-sub">.pdf — pour une vraie partition (mélodie + accords) qui ne se convertit pas bien en grille : affichage tel quel, avec un cadre qui avance de mesure en mesure</div>
         </div>
         <button class="btn-g btn-sm" onclick="event.stopPropagation();
-                document.getElementById(&#39;score-input&#39;).click()">📂 Choisir</button>
+                document.getElementById(&#39;score-input&#39;).click()">Choisir</button>
       </div>
     </div>
   </div>
@@ -2052,7 +2055,7 @@ Am | F | C | G"></textarea>
           <div class="import-card-sub">Guitar Pro (.gp3 à .gp8, .gpx), MusicXML, Capella — affichage tel quel, pas d'extraction d'accords ici</div>
         </div>
         <button class="btn-g btn-sm" onclick="event.stopPropagation();
-                document.getElementById(&#39;tab-input&#39;).click()">📂 Choisir</button>
+                document.getElementById(&#39;tab-input&#39;).click()">Choisir</button>
       </div>
     </div>
   </div>
@@ -18005,7 +18008,7 @@ $('grille').value=S.text; fillSongs(); renderStyles(); syncCtl(); rebuild();
 <!-- Marqueur de version — mis à jour à chaque livraison -->
 <div style="position:fixed;bottom:2px;right:6px;font-size:9px;color:var(--tx3);
             opacity:.5;z-index:10;font-family:var(--font-mono);pointer-events:none">
-  v2.191.57 · 29/11/2026 16:00<span id="license-watermark"></span>
+  v2.191.58 · 29/11/2026 16:00<span id="license-watermark"></span>
 </div>
 <script>
   if(typeof LICENSED_TO === 'string' && LICENSED_TO.trim()){
