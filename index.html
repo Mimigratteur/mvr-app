@@ -1161,6 +1161,13 @@ body.touch-ui #nav-menu .nm-grid button:active,
 #tab-sheet.nm-open #tab-sheet-more .sh-navrow button:active{
   transform:translateY(1px) scale(.985);
   box-shadow:inset 0 2px 5px rgba(0,0,0,.45),0 1px 2px rgba(0,0,0,.3)!important}
+/* v2.191.60 : menu du logo sur tous les écrans */
+body.touch-ui .nm-chev{display:inline-flex}
+body.touch-ui #topbar h1{cursor:pointer}
+#nav-menu .nm-act-t{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#8B95A8;padding:6px 14px 0;font-weight:700}
+#nav-menu .nm-act .nm-grid{padding-top:8px}
+body.touch-ui #nav-menu .nm-act .nm-grid button{background-image:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.015))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.10),inset 0 -1px 0 rgba(0,0,0,.35),0 3px 8px rgba(0,0,0,.35)!important;color:#C9D1DE}
+body.touch-ui #nav-menu .nm-act .nm-grid button svg{color:#6BA5F2}
 /* v2.191.59 : toute l'appli en bleu — émojis passés en bleu monochrome, boutons verts -> bleus */
 .emo{display:inline-block;filter:grayscale(1) brightness(1.05) sepia(1) hue-rotate(178deg) saturate(4);font-style:normal}
 html body .btn-g{background-image:linear-gradient(180deg,#5B9BEF,#3F7FD8)!important;background-color:#4A8CE6!important;color:#fff!important;border-color:transparent!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 3px 8px rgba(0,0,0,.35)!important}
@@ -1528,7 +1535,7 @@ body.scene-dark #osmd-render-target svg{filter:invert(.9) hue-rotate(180deg)}
       <rect x="22" y="43" width="96" height="17" rx="8.5" fill="#6BA5F2"></rect>
       <rect x="26" y="70" width="72" height="12" rx="6" fill="#4A5468"></rect>
       <rect x="26" y="90" width="44" height="12" rx="6" fill="#3A4354"></rect>
-    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.59</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
+    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.60</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
 </div>
 
 <div id="pages">
@@ -9220,6 +9227,38 @@ function mvrSub(_n) {
   document.querySelectorAll("#tab-sheet > .sh-pop, #sc-pop .nm-sec").forEach(function (_e) { _e.classList.toggle("sub-on", !!_n && _e.getAttribute("data-nm") === _n); });
   document.querySelectorAll("#nav-menu .nm-hub button").forEach(function (_b) { _b.classList.toggle("on", _b.getAttribute("data-s") === _n); });
 }
+/* v2.191.60 : le menu du logo existe sur tous les écrans, avec les actions propres à chaque écran */
+function mvrPageActions(_pg) {
+  var _i = function (_d) { return _d; };
+  var _sortLab = function () { var _s = document.getElementById("songs-sort"); return _s && _s.selectedOptions[0] ? _s.selectedOptions[0].text : "Trier"; };
+  var _A = {
+    songs: [
+      ["Morceau", '<path d="M12 5v14M5 12h14"/>', function () { openSongModal(); }],
+      ["Grille rapide", '<rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M3.5 9.5h17M3.5 15h17M9.5 3.5v17M15 3.5v17"/>', function () { newGridSong(); }],
+      ["Rechercher", '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>', function () { var _e = document.getElementById("search"); if (_e) { _e.scrollIntoView({ block: "center" }); _e.focus(); } }],
+      ["Trier", '<path d="M7 4v16M4 17l3 3 3-3M17 20V4M14 7l3-3 3 3"/>', function () { var _s = document.getElementById("songs-sort"); if (!_s) return; _s.selectedIndex = (_s.selectedIndex + 1) % _s.options.length; renderSongs(); mvrNavOpen(); }, _sortLab]
+    ],
+    sets: [
+      ["Setlist", '<path d="M12 5v14M5 12h14"/>', function () { openSetModal(); }]
+    ],
+    pdf: [
+      ["Fichier", '<path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 20h16"/>', function () { var _e = document.getElementById("unified-input"); if (_e) _e.click(); }],
+      ["Coller", '<rect x="5" y="4.5" width="14" height="16.5" rx="2"/><path d="M9 4.5V3.5h6v1"/><path d="M8.5 11h7M8.5 14.5h7"/>', function () { lycPasteFromClipboard(); }]
+    ],
+    tools: [
+      ["Accordeur", '<path d="M12 3v10"/><circle cx="12" cy="17" r="3.5"/><path d="M5 12a7 7 0 0 1 14 0"/>', function () { toggleTuner(); }],
+      ["Chorus", '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>', function () { var _d = document.querySelector("#page-tools details"); if (_d) { _d.open = true; _d.scrollIntoView({ block: "start" }); } }],
+      ["Concert", '<path d="M12 3.5l2.6 5.3 5.9.9-4.2 4.1 1 5.8-5.3-2.8-5.3 2.8 1-5.8L3.5 9.7l5.9-.9z"/>', function () { logConcert(); }]
+    ],
+    cfg: [
+      ["Mise à jour", '<path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v4.5h-4.5"/>', function () { mvrCheckUpdate(); }],
+      ["Exporter", '<path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/>', function () { exportDialog(); }],
+      ["Importer", '<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/>', function () { var _e = document.getElementById("imp-backup"); if (_e) _e.click(); }],
+      ["Audio", '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>', function () { var _e = document.getElementById("imp-audio-batch"); if (_e) _e.click(); }]
+    ]
+  };
+  return _A[_pg] || [];
+}
 function mvrNavClose() {
   var _m = document.getElementById("nav-menu"); if (!_m) return;
   mvrSub("");
@@ -9231,6 +9270,27 @@ function mvrNavClose() {
 function mvrNavOpen() {
   var _m = document.getElementById("nav-menu"); if (!_m) return;
   _m.querySelectorAll(".nm-grid button").forEach(function (_b) { _b.classList.toggle("on", _b.getAttribute("data-p") === "scene"); });
+  var _curPg = document.body.getAttribute("data-page") || "";
+  _m.querySelectorAll(".nm-grid button").forEach(function (_b) { _b.classList.toggle("on", _b.getAttribute("data-p") === _curPg); });
+  var _oldA = _m.querySelector(".nm-act"); if (_oldA) _oldA.remove();
+  if (_curPg !== "scene") {
+    var _hb0 = _m.querySelector(".nm-hub"); if (_hb0) _hb0.remove();
+    var _acts = mvrPageActions(_curPg);
+    if (_acts.length) {
+      var _ac = document.createElement("div"); _ac.className = "nm-act";
+      var _ti = document.createElement("div"); _ti.className = "nm-act-t"; _ti.textContent = "Sur cet écran"; _ac.appendChild(_ti);
+      var _gr = document.createElement("div"); _gr.className = "nm-grid";
+      _acts.forEach(function (_a) {
+        var _b = document.createElement("button");
+        _b.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + _a[1] + "</svg><span>" + (_a[3] ? _a[3]() : _a[0]) + "</span>";
+        _b.onclick = function (_e) { _e.stopPropagation(); if (!_a[3]) mvrNavClose(); _a[2](); };
+        _gr.appendChild(_b);
+      });
+      _ac.appendChild(_gr); _m.appendChild(_ac);
+    }
+    _m.classList.add("open");
+    return;
+  }
   var _mode = ""; try { _mode = ppMode(); } catch (_e) {}
   var _sh = document.getElementById("tab-sheet");
   if (_mode === "tab" && _sh) { _sh.insertBefore(_m, _sh.firstChild); _sh.classList.add("nm-open"); _m.classList.add("in-sheet"); mvrSelectTiles(_sh); }
@@ -9282,7 +9342,6 @@ function mvrNavMenu() {
   _h1.addEventListener("click", function (_e) {
     if (!document.body.classList.contains("touch-ui")) return;
     if (_e.target.closest && _e.target.closest("#fs-top,#nav-back")) return;
-    if (document.body.getAttribute("data-page") !== "scene") { if (document.body.getAttribute("data-back") === "1") mvrBack(); return; }
     if (_m.classList.contains("open")) { if (document.body.getAttribute("data-nmsub")) mvrSub(""); else mvrNavClose(); } else mvrNavOpen();
   });
   document.addEventListener("pointerdown", function (_e) { if (!_m.classList.contains("open")) return; if (!_e.target.closest || !_e.target.closest("#nav-menu,#topbar h1,#tab-sheet.nm-open")) mvrNavClose(); }, true);
@@ -18058,7 +18117,7 @@ $('grille').value=S.text; fillSongs(); renderStyles(); syncCtl(); rebuild();
 <!-- Marqueur de version — mis à jour à chaque livraison -->
 <div style="position:fixed;bottom:2px;right:6px;font-size:9px;color:var(--tx3);
             opacity:.5;z-index:10;font-family:var(--font-mono);pointer-events:none">
-  v2.191.59 · 29/11/2026 16:00<span id="license-watermark"></span>
+  v2.191.60 · 29/11/2026 16:00<span id="license-watermark"></span>
 </div>
 <script>
   if(typeof LICENSED_TO === 'string' && LICENSED_TO.trim()){
