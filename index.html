@@ -1512,7 +1512,7 @@ body.scene-dark #osmd-render-target svg{filter:invert(.9) hue-rotate(180deg)}
       <rect x="22" y="43" width="96" height="17" rx="8.5" fill="#6BA5F2"></rect>
       <rect x="26" y="70" width="72" height="12" rx="6" fill="#4A5468"></rect>
       <rect x="26" y="90" width="44" height="12" rx="6" fill="#3A4354"></rect>
-    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.46</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
+    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.47</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
 </div>
 
 <div id="pages">
@@ -1945,15 +1945,18 @@ Am | F | C | G"></textarea>
 
       <!-- Édition désormais dans l'écran Scène — élément gardé (masqué)
            car lycCreate() lit toujours sa valeur. -->
-      <div style="display:none">
-        <div style="font-size:12px;color:var(--tx2)">
-          Résultat — corrige directement si besoin (accords sur une ligne, paroles sur la ligne suivante) :
+      <div>
+        <div style="font-size:12px;color:var(--tx2);margin-bottom:6px">
+          Résultat après nettoyage — corrige directement si besoin (accords sur une ligne, paroles sur la ligne suivante) :
         </div>
-        <textarea id="lyc-text" style="min-height:240px;font-family:monospace;font-size:12px;line-height:1.5"></textarea>
+        <textarea id="lyc-text" style="min-height:260px;width:100%;box-sizing:border-box;font-family:monospace;font-size:12px;line-height:1.5"></textarea>
       </div>
 
       <div class="mrow"><label>Titre</label>
         <input type="text" id="lyc-name" placeholder="Nom du morceau">
+      </div>
+      <div class="mrow"><label>Artiste</label>
+        <input type="text" id="lyc-artist" placeholder="Artiste (facultatif)">
       </div>
       <div class="mrow"><label>Capo</label>
         <select id="lyc-capo" style="flex:1">
@@ -1967,7 +1970,7 @@ Am | F | C | G"></textarea>
         <input type="number" id="lyc-bpm" placeholder="120" min="40" max="300">
       </div>
       <div class="row">
-        <button class="btn-g" onclick="lycCreate()">✓ Créer le morceau</button>
+        <button class="btn-g" onclick="lycCreate()">✓ Valider et créer le morceau</button>
         <button onclick="lycReset()">Annuler</button>
       </div>
     </div>
@@ -14889,6 +14892,8 @@ function lycReset() {
   document.getElementById("lyc-name").value = "";
   document.getElementById("lyc-bpm").value = "";
   document.getElementById("lyc-capo").value = "0";
+  var _a2 = document.getElementById("lyc-artist"); if (_a2) _a2.value = "";
+  var _pb2 = document.getElementById("lyc-paste-block"); if (_pb2) _pb2.style.display = "";
 }
 /* v2.191.45 : nettoyage des copier-coller (Ultimate Guitar & co) — retire en-têtes, pubs, boutons, blocs de tablature, balises [ch]/[tab] ;
    garde les accords, les paroles et les titres de section. */
@@ -14936,7 +14941,7 @@ function lycCleanPaste(_raw) {
   if (_capo) _res = _capo + "\n" + _res;
   return { text: _res, removed: _removed };
 }
-function lycProcessRaw(_0x4f950c, _0x20ae4a) {
+function lycProcessRaw(_0x4f950c, _0x20ae4a, _review) {
   var _cl = lycCleanPaste(_0x4f950c); _0x4f950c = _cl.text; var _cleaned = _cl.removed;
   if (lycMetaTitle && (!_0x20ae4a || _0x20ae4a === "Morceau importé")) _0x20ae4a = lycMetaTitle;
   var _0x3a60b6 = _0x552966;
@@ -14955,7 +14960,16 @@ function lycProcessRaw(_0x4f950c, _0x20ae4a) {
   } else {
     _0x26dca9.value = "0";
   }
-  lycStatus("✓ " + _0x32577b.blocks.length + " couplet(s) détecté(s)" + (_cleaned ? " · 🧹 " + _cleaned + " ligne(s) parasite(s) retirée(s)" : "") + " — création du morceau…", "var(--G)");
+  var _info = "✓ " + _0x32577b.blocks.length + " couplet(s) détecté(s)" + (_cleaned ? " · 🧹 " + _cleaned + " ligne(s) parasite(s) retirée(s)" : "");
+  if (_review) {
+    var _ar = document.getElementById("lyc-artist"); if (_ar) _ar.value = lycMetaArtist || "";
+    var _pb = document.getElementById("lyc-paste-block"); if (_pb) _pb.style.display = "none";
+    var _rs = document.getElementById("lyc-result"); _rs.style.display = "flex";
+    lycStatus(_info + " — vérifie, corrige si besoin, puis valide.", "var(--G)");
+    try { _rs.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (_e) {}
+    return;
+  }
+  lycStatus(_info + " — création du morceau…", "var(--G)");
   lycCreate();
 }
 async function lycLoadFile(_0x27a50a) {
@@ -15149,7 +15163,7 @@ function lycLoadPaste() {
     try { showAlert("Colle d'abord le texte dans la zone, puis appuie sur « Analyser le texte collé »."); } catch (_e) {}
     return;
   }
-  lycProcessRaw(_0x4bc09f, "Morceau importé");
+  lycProcessRaw(_0x4bc09f, "Morceau importé", true);
 }
 function lycDzOver(_0x18d6a6) {
   var _0x22031f = _0x552966;
@@ -15191,7 +15205,7 @@ function lycCreate() {
       grid: "",
       lyrics: _0x2ccbbc,
       notes: "importé avec paroles",
-      artist: lycMetaArtist || "",
+      artist: ((document.getElementById("lyc-artist") || {}).value || "").trim() || lycMetaArtist || "",
       created: Date.now()
     };
     songs.push(_0x20b15a);
@@ -17956,7 +17970,7 @@ $('grille').value=S.text; fillSongs(); renderStyles(); syncCtl(); rebuild();
 <!-- Marqueur de version — mis à jour à chaque livraison -->
 <div style="position:fixed;bottom:2px;right:6px;font-size:9px;color:var(--tx3);
             opacity:.5;z-index:10;font-family:var(--font-mono);pointer-events:none">
-  v2.191.46 · 29/11/2026 13:00<span id="license-watermark"></span>
+  v2.191.47 · 29/11/2026 14:00<span id="license-watermark"></span>
 </div>
 <script>
   if(typeof LICENSED_TO === 'string' && LICENSED_TO.trim()){
