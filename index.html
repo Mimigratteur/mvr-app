@@ -1512,7 +1512,7 @@ body.scene-dark #osmd-render-target svg{filter:invert(.9) hue-rotate(180deg)}
       <rect x="22" y="43" width="96" height="17" rx="8.5" fill="#6BA5F2"></rect>
       <rect x="26" y="70" width="72" height="12" rx="6" fill="#4A5468"></rect>
       <rect x="26" y="90" width="44" height="12" rx="6" fill="#3A4354"></rect>
-    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.43</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
+    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.44</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
 </div>
 
 <div id="pages">
@@ -15893,21 +15893,35 @@ async function mvrSearchLyrics(_sg) {
   var _n = encodeURIComponent((_sg.name || "").trim()), _a = encodeURIComponent((_sg.artist || "").trim());
   var _res = await _q("https://lrclib.net/api/search?track_name=" + _n + (_a ? "&artist_name=" + _a : ""));
   if (!_res.length) _res = await _q("https://lrclib.net/api/search?q=" + encodeURIComponent(((_sg.artist || "") + " " + (_sg.name || "")).trim()));
+  if (!(_res || []).some(function (_x) { return _x && _x.plainLyrics; }) && _sg.name) _res = await _q("https://lrclib.net/api/search?q=" + encodeURIComponent(_sg.name.trim()));
   var _h = (_res || []).filter(function (_x) { return _x && _x.plainLyrics && _x.plainLyrics.trim(); })[0];
   return _h ? _h.plainLyrics.replace(/\r/g, "").trim() : "";
+}
+/* v2.191.44 : dialogues intégrés à l'appli (les alert/confirm du navigateur ne s'affichent pas dans l'APK Android) */
+function mvrAsk(_msg, _okLabel) {
+  return new Promise(function (_res) {
+    try {
+      showConfirm(_msg, function () { _res(true); }, false, function () { _res(false); });
+      var _b = document.getElementById("confirm-modal-ok-btn"); if (_b && _okLabel) _b.textContent = _okLabel;
+    } catch (_e) { _res(false); }
+  });
+}
+function mvrTell(_msg) {
+  return new Promise(function (_res) { try { showAlert(_msg, function () { _res(); }); } catch (_e) { _res(); } });
 }
 async function mvrSetView(_v) {
   var _sg = mvrCurSong(); if (!_sg || !_sg.tabKey) return;
   try { mvrNavClose(); } catch (_e) {}
   if (_v === "lyrics") {
     if (!(_sg.lyrics && _sg.lyrics.trim())) {
-      var _txt = "";
-      try { var _sc = await mvrLoadScore(_sg); _txt = gpScoreLyrics(_sc, gpScoreToGrid(_sc).barChords); } catch (_e) {}
+      var _txt = "", _sc = null;
+      try { _sc = await mvrLoadScore(_sg); _txt = gpScoreLyrics(_sc, gpScoreToGrid(_sc).barChords); } catch (_e) {}
       if (!_txt) {
-        var _ok = false; try { _ok = confirm("Aucune parole dans ce fichier.\n\nLes rechercher en ligne (« " + (_sg.name || "ce morceau") + (_sg.artist ? " — " + _sg.artist : "") + " ») ?"); } catch (_e) {}
+        var _q = { name: (_sg.name || (_sc && _sc.title) || "").trim(), artist: (_sg.artist || (_sc && _sc.artist) || "").trim() };
+        var _ok = await mvrAsk("Aucune parole dans ce fichier.\n\nLes rechercher en ligne (« " + (_q.name || "ce morceau") + (_q.artist ? " — " + _q.artist : "") + " ») ?", "Rechercher");
         if (_ok) {
-          try { _txt = await mvrSearchLyrics(_sg); } catch (_e) {}
-          if (!_txt) { try { alert("Paroles introuvables en ligne (ou pas de connexion). Tu peux les écrire ou les coller à la main."); } catch (_e) {} }
+          try { _txt = await mvrSearchLyrics(_q); } catch (_e) {}
+          if (!_txt) await mvrTell("Paroles introuvables en ligne (ou pas de connexion). Tu peux les écrire ou les coller à la main.");
           else _sg.lyricsFrom = "lrclib";
         }
       }
@@ -15917,19 +15931,19 @@ async function mvrSetView(_v) {
     _sg.viewMode = "lyrics";
   } else if (_v === "drums") {
     var _score;
-    try { _score = await mvrLoadScore(_sg); } catch (_e) { try { alert("Batterie impossible : " + (_e && _e.message || "erreur")); } catch (_x) {} return; }
+    try { _score = await mvrLoadScore(_sg); } catch (_e) { await mvrTell("Batterie impossible : " + (_e && _e.message || "erreur")); return; }
     var _di = -1; (_score.tracks || []).forEach(function (_t, _i) { if (_di < 0 && (_t.isPercussion || (_t.staves && _t.staves[0] && _t.staves[0].isPercussion))) _di = _i; });
-    if (_di < 0) { try { alert("Pas de piste batterie dans ce fichier."); } catch (_e) {} return; }
+    if (_di < 0) { await mvrTell("Pas de piste batterie dans ce fichier."); return; }
     if (_sg.viewMode !== "drums") _sg.tabTrackPrev = typeof _sg.tabTrack === "number" ? _sg.tabTrack : 0;
     _sg.tabTrack = _di; _sg.viewMode = "drums";
   } else if (_v === "grid") {
     if (!(_sg.grid && String(_sg.grid).trim())) {
       try {
         var _r = await tabSongGridData(_sg);
-        if (!_r.grid) { try { alert("Aucune note exploitable dans cette tablature : grille impossible."); } catch (_e) {} return; }
+        if (!_r.grid) { await mvrTell("Aucune note exploitable dans cette tablature : grille impossible."); return; }
         _sg.grid = _r.grid; _sg.gridFromTab = true;
         if (!_sg.timesig) _sg.timesig = _r.timesig;
-      } catch (_e) { try { alert("Grille impossible : " + (_e && _e.message || "erreur")); } catch (_x) {} return; }
+      } catch (_e) { await mvrTell("Grille impossible : " + (_e && _e.message || "erreur")); return; }
     }
     _sg.viewMode = "grid";
   } else {
@@ -17881,7 +17895,7 @@ $('grille').value=S.text; fillSongs(); renderStyles(); syncCtl(); rebuild();
 <!-- Marqueur de version — mis à jour à chaque livraison -->
 <div style="position:fixed;bottom:2px;right:6px;font-size:9px;color:var(--tx3);
             opacity:.5;z-index:10;font-family:var(--font-mono);pointer-events:none">
-  v2.191.43 · 29/11/2026 10:00<span id="license-watermark"></span>
+  v2.191.44 · 29/11/2026 11:00<span id="license-watermark"></span>
 </div>
 <script>
   if(typeof LICENSED_TO === 'string' && LICENSED_TO.trim()){
