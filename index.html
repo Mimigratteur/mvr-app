@@ -1512,7 +1512,7 @@ body.scene-dark #osmd-render-target svg{filter:invert(.9) hue-rotate(180deg)}
       <rect x="22" y="43" width="96" height="17" rx="8.5" fill="#6BA5F2"></rect>
       <rect x="26" y="70" width="72" height="12" rx="6" fill="#4A5468"></rect>
       <rect x="26" y="90" width="44" height="12" rx="6" fill="#3A4354"></rect>
-    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.49</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
+    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.50</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
 </div>
 
 <div id="pages">
@@ -1822,7 +1822,7 @@ body.scene-dark #osmd-render-target svg{filter:invert(.9) hue-rotate(180deg)}
          être réactivé facilement si le collage de texte doit revenir. -->
     <div id="lyc-paste-block" style="margin-top:14px">
       <div class="import-divider">ou colle le texte (paroles + accords, Ultimate Guitar…)</div>
-      <textarea id="lyc-paste" onpaste="setTimeout(function(){ if ((document.getElementById('lyc-paste').value||'').trim().length > 20) lycLoadPaste(); }, 250)" style="min-height:140px;width:100%;box-sizing:border-box;font-family:monospace;font-size:12px;margin-top:8px" placeholder="Colle ici le texte copié (accords au-dessus des paroles).&#10;Les en-têtes, pubs et boutons du site seront retirés automatiquement."></textarea>
+      <textarea id="lyc-paste" oninput="if ((this.value||'').trim().length > 20) { clearTimeout(window._lycT); window._lycT = setTimeout(lycLoadPaste, 400); }" onclick="if (!this.value) lycTryClip(this)" onpaste="setTimeout(function(){ if ((document.getElementById('lyc-paste').value||'').trim().length > 20) lycLoadPaste(); }, 250)" style="min-height:140px;width:100%;box-sizing:border-box;font-family:monospace;font-size:12px;margin-top:8px;-webkit-user-select:text;user-select:text;touch-action:manipulation" placeholder="Colle ici le texte copié (accords au-dessus des paroles).&#10;Les en-têtes, pubs et boutons du site seront retirés automatiquement."></textarea>
       <div class="row" style="margin-top:8px;gap:8px">
         <button class="btn-sm" onclick="lycPasteFromClipboard()">📋 Coller</button>
         <button class="btn-g" onclick="lycLoadPaste()">Analyser le texte collé</button>
@@ -15143,6 +15143,7 @@ async function lycLoadGpFile(_0x50d445, _0x37d771) {
   }
   lycStatus(_0x40d1b2, "var(--G)");
 }
+async function lycTryClip(_ta) { try { var _t = await navigator.clipboard.readText(); if (_t && _t.trim().length > 20) { _ta.value = _t; lycLoadPaste(); } } catch (_e) {} }
 async function lycPasteFromClipboard() {
   var _ta = document.getElementById("lyc-paste");
   try {
@@ -15150,8 +15151,8 @@ async function lycPasteFromClipboard() {
     if (_t && _t.trim()) { _ta.value = _t; lycLoadPaste(); return; }
     showAlert("Le presse-papiers est vide. Copie d'abord le texte, puis reviens ici.");
   } catch (_e) {
-    try { _ta.focus(); } catch (_x) {}
-    showAlert("Ton appareil bloque le bouton Coller. Appuie longuement (ou clic droit) dans la zone de texte, puis choisis « Coller » (Ctrl+V sur PC).");
+    try { _ta.focus(); _ta.scrollIntoView({ block: "center" }); } catch (_x) {}
+    var _st = document.getElementById("lyc-status"); if (_st) _st.textContent = "👆 Appuie longuement dans la zone de texte, puis « Coller ».";
   }
 }
 /* v2.191.48 : un « coller » n'importe où sur l'écran Importer (Ctrl+V ou menu Coller) analyse directement le texte */
@@ -17980,7 +17981,7 @@ $('grille').value=S.text; fillSongs(); renderStyles(); syncCtl(); rebuild();
 <!-- Marqueur de version — mis à jour à chaque livraison -->
 <div style="position:fixed;bottom:2px;right:6px;font-size:9px;color:var(--tx3);
             opacity:.5;z-index:10;font-family:var(--font-mono);pointer-events:none">
-  v2.191.49 · 29/11/2026 16:00<span id="license-watermark"></span>
+  v2.191.50 · 29/11/2026 16:00<span id="license-watermark"></span>
 </div>
 <script>
   if(typeof LICENSED_TO === 'string' && LICENSED_TO.trim()){
