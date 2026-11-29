@@ -1512,7 +1512,7 @@ body.scene-dark #osmd-render-target svg{filter:invert(.9) hue-rotate(180deg)}
       <rect x="22" y="43" width="96" height="17" rx="8.5" fill="#6BA5F2"></rect>
       <rect x="26" y="70" width="72" height="12" rx="6" fill="#4A5468"></rect>
       <rect x="26" y="90" width="44" height="12" rx="6" fill="#3A4354"></rect>
-    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.45</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
+    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.46</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
 </div>
 
 <div id="pages">
@@ -1820,11 +1820,11 @@ body.scene-dark #osmd-render-target svg{filter:invert(.9) hue-rotate(180deg)}
     <!-- Masqué : plus rien d'affiché sous la zone de dépôt. Élément gardé
          (pas supprimé) car lycLoadPaste() lit toujours sa valeur — pourra
          être réactivé facilement si le collage de texte doit revenir. -->
-    <div style="display:none">
-      <div class="import-divider">ou colle le texte (paroles + accords)</div>
-      <textarea id="lyc-paste" style="min-height:100px;font-family:monospace;font-size:12px" placeholder="Do          Fa         Do
-J&#39;ai voulu planter un oranger…"></textarea>
-      <div class="row">
+    <div id="lyc-paste-block" style="margin-top:14px">
+      <div class="import-divider">ou colle le texte (paroles + accords, Ultimate Guitar…)</div>
+      <textarea id="lyc-paste" style="min-height:140px;width:100%;box-sizing:border-box;font-family:monospace;font-size:12px;margin-top:8px" placeholder="Colle ici le texte copié (accords au-dessus des paroles).&#10;Les en-têtes, pubs et boutons du site seront retirés automatiquement."></textarea>
+      <div class="row" style="margin-top:8px;gap:8px">
+        <button class="btn-sm" onclick="lycPasteFromClipboard()">📋 Coller</button>
         <button class="btn-g" onclick="lycLoadPaste()">Analyser le texte collé</button>
       </div>
     </div>
@@ -15129,12 +15129,24 @@ async function lycLoadGpFile(_0x50d445, _0x37d771) {
   }
   lycStatus(_0x40d1b2, "var(--G)");
 }
+async function lycPasteFromClipboard() {
+  var _ta = document.getElementById("lyc-paste");
+  try {
+    var _t = await navigator.clipboard.readText();
+    if (_t && _t.trim()) { _ta.value = _t; return; }
+    showAlert("Le presse-papiers est vide. Copie d'abord le texte, puis reviens ici.");
+  } catch (_e) {
+    try { _ta.focus(); } catch (_x) {}
+    showAlert("Ton appareil bloque le bouton Coller. Appuie longuement (ou clic droit) dans la zone de texte, puis choisis « Coller » (Ctrl+V sur PC).");
+  }
+}
 function lycLoadPaste() {
   var _0x5ebc44 = _0x552966;
   var _0x3a75a5 = _0x4bc6f9;
   var _0x4bc09f = document.getElementById("lyc-paste").value;
   if (!_0x4bc09f.trim()) {
     lycStatus("Colle d'abord le texte de la grille.", "var(--A)");
+    try { showAlert("Colle d'abord le texte dans la zone, puis appuie sur « Analyser le texte collé »."); } catch (_e) {}
     return;
   }
   lycProcessRaw(_0x4bc09f, "Morceau importé");
@@ -17944,7 +17956,7 @@ $('grille').value=S.text; fillSongs(); renderStyles(); syncCtl(); rebuild();
 <!-- Marqueur de version — mis à jour à chaque livraison -->
 <div style="position:fixed;bottom:2px;right:6px;font-size:9px;color:var(--tx3);
             opacity:.5;z-index:10;font-family:var(--font-mono);pointer-events:none">
-  v2.191.45 · 29/11/2026 12:00<span id="license-watermark"></span>
+  v2.191.46 · 29/11/2026 13:00<span id="license-watermark"></span>
 </div>
 <script>
   if(typeof LICENSED_TO === 'string' && LICENSED_TO.trim()){
