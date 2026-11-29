@@ -1161,6 +1161,9 @@ body.touch-ui #nav-menu .nm-grid button:active,
 #tab-sheet.nm-open #tab-sheet-more .sh-navrow button:active{
   transform:translateY(1px) scale(.985);
   box-shadow:inset 0 2px 5px rgba(0,0,0,.45),0 1px 2px rgba(0,0,0,.3)!important}
+/* v2.191.59 : toute l'appli en bleu — émojis passés en bleu monochrome, boutons verts -> bleus */
+.emo{display:inline-block;filter:grayscale(1) brightness(1.05) sepia(1) hue-rotate(178deg) saturate(4);font-style:normal}
+html body .btn-g{background-image:linear-gradient(180deg,#5B9BEF,#3F7FD8)!important;background-color:#4A8CE6!important;color:#fff!important;border-color:transparent!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 3px 8px rgba(0,0,0,.35)!important}
 /* v2.191.58 : tout en bleu sur l'écran Importer */
 html body #page-pdf .import-card .import-card-icon{color:#6BA5F2!important;font-size:0}
 html body #page-pdf .import-card .btn-g{background-image:linear-gradient(180deg,#5B9BEF,#3F7FD8)!important;background-color:#4A8CE6!important;color:#fff!important;border:none!important}
@@ -1525,7 +1528,7 @@ body.scene-dark #osmd-render-target svg{filter:invert(.9) hue-rotate(180deg)}
       <rect x="22" y="43" width="96" height="17" rx="8.5" fill="#6BA5F2"></rect>
       <rect x="26" y="70" width="72" height="12" rx="6" fill="#4A5468"></rect>
       <rect x="26" y="90" width="44" height="12" rx="6" fill="#3A4354"></rect>
-    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.58</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
+    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.59</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
 </div>
 
 <div id="pages">
@@ -17368,6 +17371,53 @@ function mvrAutoUpdate() {
   try { _pendingUpdateWorker.postMessage("SKIP_WAITING"); } catch (_e) { _autoUpdApplied = false; return false; }
   return true;
 }
+/* v2.191.59 : émojis -> bleu monochrome partout dans l'interface (sauf textes de morceaux et saisies) */
+(function () {
+  var _re = /[\u{1F000}-\u{1FAFF}]\uFE0F?(?:\u200D[\u{1F000}-\u{1FAFF}]\uFE0F?)*|[\u2600-\u27BF]\uFE0F|[\u2705\u274C\u2B50\u23F1\u23F3\u231A]/gu;
+  var _skip = /^(TEXTAREA|INPUT|SCRIPT|STYLE|OPTION|SELECT|CODE|PRE|SVG|CANVAS)$/;
+  function _ok(_n) {
+    for (var _e = _n.parentNode; _e && _e !== document.body; _e = _e.parentNode) {
+      if (_e.nodeType !== 1) return false;
+      if (_skip.test(_e.tagName) || (_e.classList && (_e.classList.contains("emo") || _e.classList.contains("lyr-text") || _e.classList.contains("lyr-chord"))) || _e.id === "runner" || _e.isContentEditable) return false;
+    }
+    return true;
+  }
+  function _wrap(_t) {
+    if (!_re.test(_t.nodeValue)) { _re.lastIndex = 0; return; }
+    _re.lastIndex = 0;
+    if (!_ok(_t)) return;
+    var _v = _t.nodeValue, _f = document.createDocumentFragment(), _i = 0, _m;
+    while ((_m = _re.exec(_v))) {
+      if (_m.index > _i) _f.appendChild(document.createTextNode(_v.slice(_i, _m.index)));
+      var _sp = document.createElement("span"); _sp.className = "emo"; _sp.textContent = _m[0]; _f.appendChild(_sp);
+      _i = _m.index + _m[0].length;
+    }
+    _re.lastIndex = 0;
+    if (_i < _v.length) _f.appendChild(document.createTextNode(_v.slice(_i)));
+    _t.parentNode.replaceChild(_f, _t);
+  }
+  function _scan(_r) {
+    try {
+      if (_r.nodeType === 3) { _wrap(_r); return; }
+      if (_r.nodeType !== 1 || _skip.test(_r.tagName)) return;
+      var _w = document.createTreeWalker(_r, NodeFilter.SHOW_TEXT, null), _l = [], _n;
+      while ((_n = _w.nextNode())) _l.push(_n);
+      _l.forEach(_wrap);
+    } catch (_e) {}
+  }
+  var _q = [], _tm = 0;
+  function _flush() { _tm = 0; var _a = _q; _q = []; _a.forEach(function (_n) { if (_n.isConnected) _scan(_n); }); }
+  function _start() {
+    _scan(document.body);
+    new MutationObserver(function (_ms) {
+      _ms.forEach(function (_m) {
+        if (_m.type === "characterData") _q.push(_m.target); else _m.addedNodes.forEach(function (_n) { _q.push(_n); });
+      });
+      if (!_tm) _tm = setTimeout(_flush, 30);
+    }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  }
+  if (document.body) _start(); else document.addEventListener("DOMContentLoaded", _start);
+})();
 setInterval(mvrAutoUpdate, 4000);
 function handleUpdateAvailable(_0x3a82c3, _0x4f2d28) {
   _pendingUpdateWorker = _0x3a82c3;
@@ -18008,7 +18058,7 @@ $('grille').value=S.text; fillSongs(); renderStyles(); syncCtl(); rebuild();
 <!-- Marqueur de version — mis à jour à chaque livraison -->
 <div style="position:fixed;bottom:2px;right:6px;font-size:9px;color:var(--tx3);
             opacity:.5;z-index:10;font-family:var(--font-mono);pointer-events:none">
-  v2.191.58 · 29/11/2026 16:00<span id="license-watermark"></span>
+  v2.191.59 · 29/11/2026 16:00<span id="license-watermark"></span>
 </div>
 <script>
   if(typeof LICENSED_TO === 'string' && LICENSED_TO.trim()){
