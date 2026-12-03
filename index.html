@@ -1535,7 +1535,7 @@ body.scene-dark #osmd-render-target svg{filter:invert(.9) hue-rotate(180deg)}
       <rect x="22" y="43" width="96" height="17" rx="8.5" fill="#6BA5F2"></rect>
       <rect x="26" y="70" width="72" height="12" rx="6" fill="#4A5468"></rect>
       <rect x="26" y="90" width="44" height="12" rx="6" fill="#3A4354"></rect>
-    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.61</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
+    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.62</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
 </div>
 
 <div id="pages">
@@ -2189,6 +2189,15 @@ Am | F | C | G"></textarea>
         <option value="int">A B C (internationale)</option>
         <option value="fr">Do Ré Mi (française)</option>
       </select>
+    </div>
+    <div class="cfg-row">
+      <label>Transposition (demi-tons)</label>
+      <span style="display:inline-flex;align-items:center;gap:6px">
+        <button class="btn-sm" onclick="mvrCfgTranspose(-1)" aria-label="Plus grave">−</button>
+        <span id="cfg-transpose-v" style="min-width:34px;text-align:center;font-weight:700;color:#6BA5F2">0</span>
+        <button class="btn-sm" onclick="mvrCfgTranspose(1)" aria-label="Plus aigu">+</button>
+        <button class="btn-sm" onclick="mvrCfgTranspose(0)" title="Revenir à la tonalité d'origine">0</button>
+      </span>
     </div>
     <div class="cfg-row">
       <label id="cfg-update-label">✓ À jour</label>
@@ -11034,6 +11043,16 @@ function onFontChange() {
   curRowX = 0;
   renderScene();
 }
+function mvrCfgTranspose(_d) {
+  if (_d === 0) { if (transposeOff) doTranspose(-transposeOff); } else doTranspose(_d);
+  mvrCfgTrSync();
+}
+function mvrCfgTrSync() {
+  var _e = document.getElementById("cfg-transpose-v"); if (!_e) return;
+  var _o = transposeOff > 6 ? transposeOff - 12 : transposeOff;
+  _e.textContent = (_o > 0 ? "+" : "") + _o;
+}
+setInterval(mvrCfgTrSync, 700);
 function doTranspose(_0x35ef97) {
   var _0x1340af = _0x552966;
   var _0x17c0b3 = _0x4bc6f9;
@@ -18123,7 +18142,7 @@ $('grille').value=S.text; fillSongs(); renderStyles(); syncCtl(); rebuild();
 <!-- Marqueur de version — mis à jour à chaque livraison -->
 <div style="position:fixed;bottom:2px;right:6px;font-size:9px;color:var(--tx3);
             opacity:.5;z-index:10;font-family:var(--font-mono);pointer-events:none">
-  v2.191.61 · 29/11/2026 16:00<span id="license-watermark"></span>
+  v2.191.62 · 29/11/2026 16:00<span id="license-watermark"></span>
 </div>
 <script>
   if(typeof LICENSED_TO === 'string' && LICENSED_TO.trim()){
