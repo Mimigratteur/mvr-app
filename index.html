@@ -1535,7 +1535,7 @@ body.scene-dark #osmd-render-target svg{filter:invert(.9) hue-rotate(180deg)}
       <rect x="22" y="43" width="96" height="17" rx="8.5" fill="#6BA5F2"></rect>
       <rect x="26" y="70" width="72" height="12" rx="6" fill="#4A5468"></rect>
       <rect x="26" y="90" width="44" height="12" rx="6" fill="#3A4354"></rect>
-    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.64</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
+    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.65</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
 </div>
 
 <div id="pages">
@@ -16986,6 +16986,8 @@ async function bkAllMedia() {
 function bkStatus(_msg, _color) {
   var _el = document.getElementById("backup-status");
   if (_el) { _el.textContent = _msg; _el.style.color = _color || "var(--tx2)"; }
+  /* v2.191.65 : depuis l'écran Importer, le message de Réglages est invisible → on l'affiche aussi en fenêtre */
+  try { if (/^❌/.test(_msg)) showAlert(_msg.replace(/^❌\s*/, "")); } catch (_x) {}
 }
 function bkRefreshStatus() {
   var _d = prefs.lastBackup ? new Date(prefs.lastBackup) : null;
@@ -17091,7 +17093,9 @@ async function importPackage(_input) {
       var _ix = _zip.file("media-index.json");
       _index = _ix ? JSON.parse(await _ix.async("string")) : [];
     }
-    if (!_data.songs && !_data.sets) throw new Error("fichier vide ou invalide");
+    if (Array.isArray(_data)) _data = { songs: _data };
+    if (_data && !_data.songs && !_data.sets && _data.data && typeof _data.data === "object") _data = _data.data;
+    if (!_data || (!_data.songs && !_data.sets)) throw new Error("fichier vide ou invalide (ce n'est pas une sauvegarde MVR : il ne contient ni morceaux ni setlists)");
     var _inSongs = _data.songs || [], _inSets = _data.sets || [];
     var _what, _exp = "exportés";
     if (_inSets.length === 1) { _what = "la setlist « " + (_inSets[0].name || "sans titre") + " » (" + _inSongs.length + " morceau" + (_inSongs.length > 1 ? "x" : "") + ")"; _exp = "exportée"; }
@@ -18169,7 +18173,7 @@ $('grille').value=S.text; fillSongs(); renderStyles(); syncCtl(); rebuild();
 <!-- Marqueur de version — mis à jour à chaque livraison -->
 <div style="position:fixed;bottom:2px;right:6px;font-size:9px;color:var(--tx3);
             opacity:.5;z-index:10;font-family:var(--font-mono);pointer-events:none">
-  v2.191.64 · 29/11/2026 16:00<span id="license-watermark"></span>
+  v2.191.65 · 29/11/2026 16:00<span id="license-watermark"></span>
 </div>
 <script>
   if(typeof LICENSED_TO === 'string' && LICENSED_TO.trim()){
