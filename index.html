@@ -1535,7 +1535,7 @@ body.scene-dark #osmd-render-target svg{filter:invert(.9) hue-rotate(180deg)}
       <rect x="22" y="43" width="96" height="17" rx="8.5" fill="#6BA5F2"></rect>
       <rect x="26" y="70" width="72" height="12" rx="6" fill="#4A5468"></rect>
       <rect x="26" y="90" width="44" height="12" rx="6" fill="#3A4354"></rect>
-    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.63</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
+    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.64</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
 </div>
 
 <div id="pages">
@@ -1838,6 +1838,16 @@ body.scene-dark #osmd-render-target svg{filter:invert(.9) hue-rotate(180deg)}
          (pas supprimé) car lycLoadPaste() lit toujours sa valeur — pourra
          être réactivé facilement si le collage de texte doit revenir. -->
     <div id="lyc-paste-block" style="margin-top:14px">
+      <div class="import-card" style="cursor:pointer;margin-bottom:14px" onclick="document.getElementById('imp-backup').click()">
+        <div class="import-card-inner">
+          <div class="import-card-icon"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4"/><path d="M8 20v-6h8v6"/></svg></div>
+          <div>
+            <div class="import-card-text">Sauvegarde MVR</div>
+            <div class="import-card-sub">Fichier exporté : .zip ou .json (morceaux, setlists)</div>
+          </div>
+          <button class="btn-g btn-sm" onclick="event.stopPropagation(); document.getElementById('imp-backup').click()">Choisir</button>
+        </div>
+      </div>
       <div class="import-card" style="cursor:pointer" onclick="lycPasteFromClipboard()">
         <div class="import-card-inner">
           <div class="import-card-icon"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4.5" width="14" height="16.5" rx="2"/><path d="M9 4.5V3.5h6v1"/><path d="M8.5 11h7M8.5 14.5h7M8.5 18h4"/></svg></div>
@@ -2207,7 +2217,7 @@ Am | F | C | G"></textarea>
   </div>
   <div class="row" style="margin-top:10px">
     <button onclick="exportDialog()" title="Tout, une setlist ou un morceau — sans l'audio">⬆ Exporter</button>
-    <button onclick="document.getElementById(&#39;imp-backup&#39;).click()" title="Un fichier exporté (.zip) : morceau, setlist ou tout">⬇ Importer</button>
+    <button onclick="document.getElementById(&#39;imp-backup&#39;).click()" title="Un fichier exporté (.zip ou .json) : morceau, setlist ou tout">⬇ Importer</button>
     <input type="file" id="imp-backup" style="display:none" onchange="importPackage(this)">
   </div>
   <div id="backup-status" style="font-size:12px;color:var(--tx2);margin-top:6px"></div>
@@ -9254,6 +9264,7 @@ function mvrPageActions(_pg) {
     ],
     pdf: [
       ["Fichier", '<path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 20h16"/>', function () { var _e = document.getElementById("unified-input"); if (_e) _e.click(); }],
+      ["Sauvegarde", '<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4"/><path d="M8 20v-6h8v6"/>', function () { var _e = document.getElementById("imp-backup"); if (_e) _e.click(); }],
       ["Coller", '<rect x="5" y="4.5" width="14" height="16.5" rx="2"/><path d="M9 4.5V3.5h6v1"/><path d="M8.5 11h7M8.5 14.5h7"/>', function () { lycPasteFromClipboard(); }]
     ],
     tools: [
@@ -18158,7 +18169,7 @@ $('grille').value=S.text; fillSongs(); renderStyles(); syncCtl(); rebuild();
 <!-- Marqueur de version — mis à jour à chaque livraison -->
 <div style="position:fixed;bottom:2px;right:6px;font-size:9px;color:var(--tx3);
             opacity:.5;z-index:10;font-family:var(--font-mono);pointer-events:none">
-  v2.191.63 · 29/11/2026 16:00<span id="license-watermark"></span>
+  v2.191.64 · 29/11/2026 16:00<span id="license-watermark"></span>
 </div>
 <script>
   if(typeof LICENSED_TO === 'string' && LICENSED_TO.trim()){
