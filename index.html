@@ -1535,7 +1535,7 @@ body.scene-dark #osmd-render-target svg{filter:invert(.9) hue-rotate(180deg)}
       <rect x="22" y="43" width="96" height="17" rx="8.5" fill="#6BA5F2"></rect>
       <rect x="26" y="70" width="72" height="12" rx="6" fill="#4A5468"></rect>
       <rect x="26" y="90" width="44" height="12" rx="6" fill="#3A4354"></rect>
-    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.65</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
+    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.66</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
 </div>
 
 <div id="pages">
@@ -13288,13 +13288,13 @@ function _audioUnit(_v) {
 }
 // _chromaFrames : [{t, chroma}] (hop ~0.1 s). Retourne null si le suivi de
 // temps n'est pas assez régulier pour être fiable.
-function _audioMeasureGridFromBeats(_beats, _chromaFrames, _chordFn) {
+function _audioMeasureGridFromBeats(_beats, _chromaFrames, _chordFn, _nov) {
   if (_beats.length < 12) return null;
   var ibi = [], k;
   for (k = 1; k < _beats.length; k++) ibi.push(_beats[k] - _beats[k - 1]);
   var m = ibi.reduce(function (a, b) { return a + b; }, 0) / ibi.length;
   var sd = Math.sqrt(ibi.reduce(function (a, b) { return a + (b - m) * (b - m); }, 0) / ibi.length);
-  if (sd / m > 0.15) return null;
+  if (sd / m > 0.25) return null;
   var hop = _chromaFrames.length > 1 ? _chromaFrames[1].t - _chromaFrames[0].t : 0.1;
   var frames = _chromaFrames.map(function (x) { return _audioUnit(x.chroma); });
   function fr(t) { return Math.max(0, Math.min(frames.length, Math.round(t / hop))); }
@@ -13324,7 +13324,25 @@ function _audioMeasureGridFromBeats(_beats, _chromaFrames, _chordFn) {
     var avg = means.reduce(function (x, y) { return x + y; }, 0) / nb || 1e-9;
     var mx = Math.max.apply(null, means);
     var contrast = (mx - avg) / avg + (nb === 4 ? 0.03 : 0);
-    if (!best || contrast > best.score) best = { nb: nb, phase: means.indexOf(mx), score: contrast };
+    var ph = means.indexOf(mx);
+    // Accent rythmique : le temps 1 porte en general l'attaque la plus forte
+    // (grosse caisse / basse / premier accord frappe). Departage la phase
+    // quand l'harmonie seule est ambigue (sinon grille decalee d'un temps).
+    if (_nov && _nov.novelty && _nov.novelty.length) {
+      var acc = new Array(nb).fill(0), ac = new Array(nb).fill(0);
+      for (var bi = 1; bi < _beats.length - 1; bi++) {
+        var ni = Math.round(_beats[bi] / _nov.hopSeconds), v = 0;
+        for (var dd = -2; dd <= 2; dd++) { var x = _nov.novelty[ni + dd]; if (x > v) v = x; }
+        acc[bi % nb] += v; ac[bi % nb]++;
+      }
+      var am = acc.map(function (x, i3) { return ac[i3] ? x / ac[i3] : 0; });
+      var aavg = am.reduce(function (x, y) { return x + y; }, 0) / nb || 1e-9;
+      var comb = means.map(function (x, i4) { return (x - avg) / avg + 0.8 * (am[i4] - aavg) / aavg; });
+      var cmx = Math.max.apply(null, comb);
+      ph = comb.indexOf(cmx);
+      contrast = cmx + (nb === 4 ? 0.03 : 0);
+    }
+    if (!best || contrast > best.score) best = { nb: nb, phase: ph, score: contrast };
   });
   best.ms = build(best.nb, best.phase);
   if (best.ms.length < 4) return null;
@@ -13332,9 +13350,36 @@ function _audioMeasureGridFromBeats(_beats, _chromaFrames, _chordFn) {
     var a = fr(ab[0]), b = Math.max(fr(ab[1]), a + 1);
     if (b > frames.length) b = frames.length;
     var med = _audioUnit(_audioMedianVec(frames, a, b));
-    return { t0: ab[0], t1: ab[1], chord: _chordFn(med) };
+    var whole = _chordFn(med);
+    var res = { t0: ab[0], t1: ab[1], chord: whole };
+    // Changement d'accord EN MILIEU de mesure (4 temps -> 2+2) : on ne le note
+    // que si les deux moities sont nettement differentes ET chacune bien
+    // reconnue ; sinon une seule harmonie pour la mesure (evite les faux "A/B").
+    if (best.nb === 4 && b - a >= 6) {
+      var mi = fr(_beats[0] === undefined ? ab[0] : ab[0] + (ab[1] - ab[0]) / 2);
+      if (mi > a + 2 && mi < b - 2) {
+        var mA = _audioUnit(_audioMedianVec(frames, a, mi)), mB = _audioUnit(_audioMedianVec(frames, mi, b));
+        var cA = _chordFn(mA), cB = _chordFn(mB);
+        var cosAB = 0;
+        for (var q = 0; q < 12; q++) cosAB += mA[q] * mB[q];
+        if (cA !== cB && cosAB < 0.8 && _audioChordCos(mA, cA) >= 0.78 && _audioChordCos(mB, cB) >= 0.78) {
+          res.chord = cA + "/" + cB;
+        }
+      }
+    }
+    return res;
   });
   return { nb: best.nb, phase: best.phase, measures: out, beatSec: m };
+}
+function _audioChordCos(_u, _name) {
+  for (var i = 0; i < _AUDIO_TEMPLATES.length; i++) {
+    var t = _AUDIO_TEMPLATES[i];
+    if (t.name !== _name) continue;
+    var s = 0, n2 = 0;
+    for (var p = 0; p < 12; p++) { s += _u[p] * t.vec[p]; n2 += t.vec[p] * t.vec[p]; }
+    return s / Math.sqrt(n2 || 1);
+  }
+  return 0;
 }
 function _audioChordFromChroma(_unitChroma) {
   var bestName = null, bestScore = -1;
@@ -13392,7 +13437,7 @@ async function audioLoad(_0x3eb339, _0x5439b6) {
       pdfStatus("⏳ Analyse harmonique des mesures…");
       await new Promise(function (_0xr) { setTimeout(_0xr, 0); });
       var _0xchroma = _audioChromaSeries(_0xmonoCap, _0x30ca4f, 0, _0xdurCap, 0.1);
-      var _0xg = _audioMeasureGridFromBeats(_0xbeats, _0xchroma, _audioChordFromChroma);
+      var _0xg = _audioMeasureGridFromBeats(_0xbeats, _0xchroma, _audioChordFromChroma, _0xnv);
       if (_0xg && _0xg.measures.length >= 4) {
         var _0xcells = _0xg.measures.map(function (_0xm, _0xci, _0xarr) { return (_0xci > 0 && _0xm.chord === _0xarr[_0xci - 1].chord) ? "-" : _0xm.chord; });
         var _0xrows = [];
@@ -18173,7 +18218,7 @@ $('grille').value=S.text; fillSongs(); renderStyles(); syncCtl(); rebuild();
 <!-- Marqueur de version — mis à jour à chaque livraison -->
 <div style="position:fixed;bottom:2px;right:6px;font-size:9px;color:var(--tx3);
             opacity:.5;z-index:10;font-family:var(--font-mono);pointer-events:none">
-  v2.191.65 · 29/11/2026 16:00<span id="license-watermark"></span>
+  v2.191.66 · 09/12/2026<span id="license-watermark"></span>
 </div>
 <script>
   if(typeof LICENSED_TO === 'string' && LICENSED_TO.trim()){
