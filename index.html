@@ -1568,7 +1568,7 @@ html body.touch-ui:not([data-page="scene"]) #pages{padding-bottom:24px!important
       <rect x="22" y="43" width="96" height="17" rx="8.5" fill="#6BA5F2"></rect>
       <rect x="26" y="70" width="72" height="12" rx="6" fill="#4A5468"></rect>
       <rect x="26" y="90" width="44" height="12" rx="6" fill="#3A4354"></rect>
-    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.74</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
+    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.75</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
 </div>
 
 <div id="pages">
@@ -18193,7 +18193,7 @@ function play(){
   const sw=t=>{ if(!st.swing) return t; const r=t%12, b=t-r; return b+(r===6?8:r===3?4:r===9?10:r); };
   const master=actx.createGain(); master.gain.value=.85;
   const comp=actx.createDynamicsCompressor(); master.connect(comp); comp.connect(actx.destination);
-  const lead=actx.createGain(); lead.gain.value=st.drive?.55:.5; let out=lead;
+  const lead=actx.createGain(); lead.gain.value=st.drive?.36:.33; let out=lead;
   if(st.drive){ const ws=actx.createWaveShaper(); ws.curve=curve(st.drive); ws.oversample='2x'; const lp=actx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=3400; const pg=actx.createGain(); pg.gain.value=.5/(1+st.drive*.6); lead.connect(ws); ws.connect(lp); lp.connect(pg); out=pg; }
   out.connect(master);
   if(st.delay){ const d=actx.createDelay(2); d.delayTime.value=Math.min(1.9,60/S.tempo*.75); const fb=actx.createGain(); fb.gain.value=.42; const wet=actx.createGain(); wet.gain.value=st.delay; out.connect(d); d.connect(fb); fb.connect(d); d.connect(wet); wet.connect(master); }
@@ -18217,15 +18217,28 @@ function play(){
     const hp=actx.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=7000; hp.connect(bk);
     M.segs.forEach(g=>{
       const ts=t0+g.tick*spt, te=t0+(g.tick+g.dur)*spt, c=g.c;
-      c.iv.forEach(iv=>{ const o=actx.createOscillator(), a=actx.createGain(); o.type='triangle'; o.frequency.value=hz(48+c.pc+iv);
-        a.gain.setValueAtTime(0,ts); a.gain.linearRampToValueAtTime(.075,ts+.04); a.gain.setTargetAtTime(.045,ts+.05,.5); a.gain.setTargetAtTime(0,te-.05,.03);
+      /* nappe tenue, plus presente qu'avant */
+      c.iv.forEach(iv=>{ const o=actx.createOscillator(), a=actx.createGain(); o.type='triangle'; { let pp=55+(((c.pc-55)%12)+12)%12+iv-12; o.frequency.value=hz(pp); }
+        a.gain.setValueAtTime(0,ts); a.gain.linearRampToValueAtTime(.12,ts+.04); a.gain.setTargetAtTime(.08,ts+.05,.5); a.gain.setTargetAtTime(0,te-.05,.03);
         o.connect(a); a.connect(padF); o.start(ts); o.stop(te+.2); nodes.push(o); });
+      /* accompagnement "guitare rythmique" : l'accord est gratte (voicing medium, bien audible sur un haut-parleur de telephone)
+         au debut de l'accord, puis sur le temps 3 si l'accord dure plus d'une demi-mesure */
+      const rb=55+(((c.pc-55)%12)+12)%12;
+      const voic=[rb].concat(c.iv.slice(1).map(iv=>{ let p=rb+iv; while(p>77) p-=12; return p; }));
+      const hits=[g.tick]; for(let t2=g.tick+24;t2<g.tick+g.dur-6;t2+=24) hits.push(t2);
+      hits.forEach((tk,hi)=>{
+        const st0=t0+sw(tk)*spt, vel=hi===0?1:.75;
+        voic.forEach((p,vi)=>{ const o=actx.createOscillator(), f=actx.createBiquadFilter(), a=actx.createGain(), s0=st0+vi*.011;
+          o.type='sawtooth'; o.frequency.value=hz(p); f.type='lowpass'; f.Q.value=.7; f.frequency.setValueAtTime(2600,s0); f.frequency.setTargetAtTime(700,s0+.01,.18);
+          a.gain.setValueAtTime(0,s0); a.gain.linearRampToValueAtTime(.24*vel,s0+.006); a.gain.setTargetAtTime(0,s0+.03,.42);
+          o.connect(f); f.connect(a); a.connect(bk); o.start(s0); o.stop(s0+1.6); nodes.push(o); });
+      });
       for(let t=g.tick;t<g.tick+g.dur;t+=12){
         const bt=t0+t*spt;
-        if(t%24===0||t===g.tick){ let bp=36+c.pc; if(t%48===24&&t!==g.tick) bp+=(c.t==='dim'||c.t==='hdim')?6:7; if(bp>45) bp-=12;
-          const o=actx.createOscillator(), a=actx.createGain(); o.type='triangle'; o.frequency.value=hz(bp);
-          a.gain.setValueAtTime(0,bt); a.gain.linearRampToValueAtTime(.42,bt+.01); a.gain.setTargetAtTime(0,bt+.05,.22);
-          o.connect(a); a.connect(bk); o.start(bt); o.stop(bt+1.2); nodes.push(o); }
+        if(t%24===0||t===g.tick){ let bp=36+c.pc; if(t%48===24&&t!==g.tick) bp+=(c.t==='dim'||c.t==='hdim')?6:7; if(bp>50) bp-=12; bp+=12;
+          const o=actx.createOscillator(), a=actx.createGain(); o.type='sawtooth'; o.frequency.value=hz(bp); const bf=actx.createBiquadFilter(); bf.type='lowpass'; bf.frequency.value=700; o.connect(bf); bf.connect(a);
+          a.gain.setValueAtTime(0,bt); a.gain.linearRampToValueAtTime(.38,bt+.01); a.gain.setTargetAtTime(0,bt+.05,.22);
+          a.connect(bk); o.start(bt); o.stop(bt+1.2); nodes.push(o); }
         const h=actx.createBufferSource(), a=actx.createGain(); h.buffer=noiseBuf; a.gain.setValueAtTime(t%24===12?.11:.06,bt); a.gain.exponentialRampToValueAtTime(.001,bt+.05);
         h.connect(a); a.connect(hp); h.start(bt); nodes.push(h);
       }
@@ -18331,7 +18344,7 @@ $('grille').value=S.text; fillSongs(); renderStyles(); syncCtl(); rebuild();
 <!-- Marqueur de version — mis à jour à chaque livraison -->
 <div style="position:fixed;bottom:2px;right:6px;font-size:9px;color:var(--tx3);
             opacity:.5;z-index:10;font-family:var(--font-mono);pointer-events:none">
-  v2.191.74 · 10/12/2026<span id="license-watermark"></span>
+  v2.191.75 · 10/12/2026<span id="license-watermark"></span>
 </div>
 <script>
   if(typeof LICENSED_TO === 'string' && LICENSED_TO.trim()){
