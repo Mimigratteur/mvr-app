@@ -1187,8 +1187,8 @@ html body #page-pdf .import-card .btn-g{box-shadow:inset 0 1px 0 rgba(255,255,25
 /* les boutons internes des tuiles (−, +, Tap) gardent un relief plus léger */
 #nav-menu #sc-pop .sh-r .sh-chip,#tab-sheet.nm-open .sh-r .sh-chip{box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 2px 4px rgba(0,0,0,.35)!important}
 /* v2.191.33 : le bouton menu (logo MVR) en relief, comme les tuiles */
-body.touch-ui[data-page="scene"] #topbar h1,body.touch-ui[data-back="1"]:not([data-page="scene"]) #topbar h1{box-sizing:border-box;padding:5px 10px;border-radius:14px;background-color:rgba(255,255,255,.04);background-image:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.015));box-shadow:inset 0 1px 0 rgba(255,255,255,.10),inset 0 -1px 0 rgba(0,0,0,.35),0 3px 8px rgba(0,0,0,.35);transition:transform .08s ease,box-shadow .08s ease}
-body.touch-ui[data-page="scene"] #topbar h1:active,body.touch-ui[data-back="1"]:not([data-page="scene"]) #topbar h1:active{transform:translateY(1px) scale(.99);box-shadow:inset 0 2px 5px rgba(0,0,0,.45),0 1px 2px rgba(0,0,0,.3)}
+body.touch-ui[data-page="scene"] #topbar h1{box-sizing:border-box;padding:5px 10px;border-radius:14px;background-color:rgba(255,255,255,.04);background-image:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.015));box-shadow:inset 0 1px 0 rgba(255,255,255,.10),inset 0 -1px 0 rgba(0,0,0,.35),0 3px 8px rgba(0,0,0,.35);transition:transform .08s ease,box-shadow .08s ease}
+body.touch-ui[data-page="scene"] #topbar h1:active{transform:translateY(1px) scale(.99);box-shadow:inset 0 2px 5px rgba(0,0,0,.45),0 1px 2px rgba(0,0,0,.3)}
 body.touch-ui[data-page="scene"] #topbar h1 #fs-top{box-shadow:none}
 /* v2.191.36 : sur PC (souris), les barres du bas remontent un peu pour rester bien visibles */
 @media (pointer:fine){
@@ -1587,7 +1587,7 @@ html body.touch-ui:not([data-page="scene"]) #pages{padding-bottom:24px!important
       <rect x="22" y="43" width="96" height="17" rx="8.5" fill="#6BA5F2"></rect>
       <rect x="26" y="70" width="72" height="12" rx="6" fill="#4A5468"></rect>
       <rect x="26" y="90" width="44" height="12" rx="6" fill="#3A4354"></rect>
-    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.81</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
+    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.83</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
 </div>
 
 <div id="pages">
@@ -9319,26 +9319,13 @@ function mvrPageActions(_pg) {
   var _sortLab = function () { var _s = document.getElementById("songs-sort"); return _s && _s.selectedOptions[0] ? _s.selectedOptions[0].text : "Trier"; };
   var _A = {
     songs: [
-      ["Morceau", '<path d="M12 5v14M5 12h14"/>', function () { openSongModal(); }],
-      ["Grille rapide", '<rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M3.5 9.5h17M3.5 15h17M9.5 3.5v17M15 3.5v17"/>', function () { newGridSong(); }],
-      ["Rechercher", '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>', function () { var _e = document.getElementById("search"); if (_e) { _e.scrollIntoView({ block: "center" }); _e.focus(); } }],
-      ["Trier", '<path d="M7 4v16M4 17l3 3 3-3M17 20V4M14 7l3-3 3 3"/>', function () { var _s = document.getElementById("songs-sort"); if (!_s) return; _s.selectedIndex = (_s.selectedIndex + 1) % _s.options.length; renderSongs(); mvrNavOpen(); }, _sortLab],
-      ["Exporter", '<path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/>', function () { exportDialog(); }]
+      ["Trier", '<path d="M7 4v16M4 17l3 3 3-3M17 20V4M14 7l3-3 3 3"/>', function () { var _s = document.getElementById("songs-sort"); if (!_s) return; _s.selectedIndex = (_s.selectedIndex + 1) % _s.options.length; renderSongs(); mvrNavOpen(); }, _sortLab]
     ],
     sets: [
-      ["Setlist", '<path d="M12 5v14M5 12h14"/>', function () { openSetModal(); }],
-      ["Exporter", '<path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/>', function () { exportDialog(); }]
+      ["Setlist", '<path d="M12 5v14M5 12h14"/>', function () { openSetModal(); }]
     ],
-    pdf: [
-      ["Fichier", '<path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 20h16"/>', function () { var _e = document.getElementById("unified-input"); if (_e) _e.click(); }],
-      ["Sauvegarde", '<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4"/><path d="M8 20v-6h8v6"/>', function () { var _e = document.getElementById("imp-backup"); if (_e) _e.click(); }],
-      ["Coller", '<rect x="5" y="4.5" width="14" height="16.5" rx="2"/><path d="M9 4.5V3.5h6v1"/><path d="M8.5 11h7M8.5 14.5h7"/>', function () { lycPasteFromClipboard(); }]
-    ],
-    tools: [
-      ["Accordeur", '<path d="M12 3v10"/><circle cx="12" cy="17" r="3.5"/><path d="M5 12a7 7 0 0 1 14 0"/>', function () { toggleTuner(); }],
-      ["Chorus", '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>', function () { var _d = document.querySelector("#page-tools details"); if (_d) { _d.open = true; _d.scrollIntoView({ block: "start" }); } }],
-      ["Concert", '<path d="M12 3.5l2.6 5.3 5.9.9-4.2 4.1 1 5.8-5.3-2.8-5.3 2.8 1-5.8L3.5 9.7l5.9-.9z"/>', function () { logConcert(); }]
-    ],
+    pdf: [],
+    tools: [],
     cfg: [] /* l'écran Réglages est lui-même un menu d'icônes : pas de doublon dans le menu ≡ */
   };
   return _A[_pg] || [];
@@ -9422,6 +9409,17 @@ function mvrNavMenu() {
     _b.onclick = function (_e) { _e.stopPropagation(); mvrNavClose(); go(_n[0]); };
     _g.appendChild(_b);
   });
+  /* création de morceau : à côté d'Importer */
+  (function () {
+    var _imp = _g.querySelector('[data-p="pdf"]'); if (!_imp) return;
+    var _ic = function (_d) { return '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + _d + "</svg>"; };
+    var _mk = function (_lab, _path, _fn) { var _x = document.createElement("button"); _x.setAttribute("data-x", _lab); _x.innerHTML = _ic(_path) + "<span>" + _lab + "</span>"; _x.onclick = function (_e) { _e.stopPropagation(); mvrNavClose(); _fn(); }; return _x; };
+    var _a = _mk("Nouveau", '<path d="M12 5v14M5 12h14"/>', function () { openSongModal(); });
+    var _b2 = _mk("Grille rapide", '<rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M3.5 9.5h17M3.5 15h17M9.5 3.5v17M15 3.5v17"/>', function () { newGridSong(); });
+    _g.insertBefore(_a, _imp.nextSibling); _g.insertBefore(_b2, _a.nextSibling);
+    var _ex = _mk("Exporter", '<path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/>', function () { exportDialog(); });
+    var _tl = _g.querySelector('[data-p="tools"]'); _g.insertBefore(_ex, _tl || null);
+  })();
   document.body.appendChild(_m);
   var _bk = document.createElement("button"); _bk.id = "nav-back"; _bk.setAttribute("aria-label", "Retour"); _bk.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
   _bk.onclick = function (_e) { _e.stopPropagation(); mvrNavClose(); mvrBack(); };
@@ -18485,7 +18483,7 @@ $('grille').value=S.text; fillSongs(); renderStyles(); syncCtl(); rebuild();
 <!-- Marqueur de version — mis à jour à chaque livraison -->
 <div style="position:fixed;bottom:2px;right:6px;font-size:9px;color:var(--tx3);
             opacity:.5;z-index:10;font-family:var(--font-mono);pointer-events:none">
-  v2.191.81 · 10/12/2026<span id="license-watermark"></span>
+  v2.191.83 · 10/12/2026<span id="license-watermark"></span>
 </div>
 <script>
   if(typeof LICENSED_TO === 'string' && LICENSED_TO.trim()){
