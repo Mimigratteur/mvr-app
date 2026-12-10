@@ -1548,6 +1548,16 @@ body.scene-dark #osmd-render-target svg{filter:invert(.9) hue-rotate(180deg)}
 #cfg-tiles .ct-full{grid-column:1/-1;min-height:60px;flex-direction:row}#cfg-tiles .ct-red{color:#E5604D}#cfg-tiles .ct-red svg{color:#E5604D}
 /* v2.191.78 : plus de gros titre de page (le menu ≡ indique l'écran) ni de bouton flottant « Ajouter » (déjà dans le menu ≡) */
 /* v2.191.79 : liste des morceaux épurée — tri (A→Z, récents…) dans le menu ≡ › Trier, plus de pastilles de filtre */
+/* v2.191.80 : logo agrandi, lignes de morceaux plus serrées */
+html body.touch-ui:not([data-page="scene"]) #topbar .logo{width:46px!important;height:46px!important;border-radius:12px!important}
+html body.touch-ui:not([data-page="scene"]) #topbar .logo svg{border-radius:12px!important}
+html body.touch-ui:not([data-page="scene"]) #topbar h1{font-size:20px!important;gap:10px!important}
+html body.touch-ui #songs-list .card{padding:5px 2px!important}
+html body.touch-ui #songs-list .rw-main{min-height:36px!important}
+html body.touch-ui #songs-list .rw-a,html body.touch-ui #songs-list .rw-m{margin-top:0!important}
+html body.touch-ui #songs-list .card .btn-sm{min-width:34px!important;width:34px!important;height:34px!important}
+html body.touch-ui #songs-list .card .rw-m{margin-top:1px!important;font-size:12px!important}
+html body.touch-ui #songs-list > div:not(.card){padding:12px 4px 4px!important}
 html body.touch-ui #page-songs #songs-sort{display:none!important}
 html body.touch-ui #page-songs .row:has(#songs-sort),html body.touch-ui #page-songs #tag-filter-row{display:none!important}
 html body.touch-ui:not([data-page="scene"]):not([data-x]) .pg-title,html body.touch-ui #fab,html body.touch-ui #fab-menu{display:none!important}
@@ -1573,7 +1583,7 @@ html body.touch-ui:not([data-page="scene"]) #pages{padding-bottom:24px!important
       <rect x="22" y="43" width="96" height="17" rx="8.5" fill="#6BA5F2"></rect>
       <rect x="26" y="70" width="72" height="12" rx="6" fill="#4A5468"></rect>
       <rect x="26" y="90" width="44" height="12" rx="6" fill="#3A4354"></rect>
-    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.79</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
+    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.80</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
 </div>
 
 <div id="pages">
@@ -18470,7 +18480,7 @@ $('grille').value=S.text; fillSongs(); renderStyles(); syncCtl(); rebuild();
 <!-- Marqueur de version — mis à jour à chaque livraison -->
 <div style="position:fixed;bottom:2px;right:6px;font-size:9px;color:var(--tx3);
             opacity:.5;z-index:10;font-family:var(--font-mono);pointer-events:none">
-  v2.191.79 · 10/12/2026<span id="license-watermark"></span>
+  v2.191.80 · 10/12/2026<span id="license-watermark"></span>
 </div>
 <script>
   if(typeof LICENSED_TO === 'string' && LICENSED_TO.trim()){
