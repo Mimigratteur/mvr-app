@@ -1496,6 +1496,21 @@ body.scene-dark #osmd-render-target svg{filter:invert(.9) hue-rotate(180deg)}
 #cn-bars .ch b i{font:600 11px var(--font-mono);font-style:normal;color:var(--cn-tink);background:var(--cn-tint);border-radius:4px;padding:0 5px}
 #cn-bars .ch.out b i{color:var(--cn-on);background:var(--cn-acc)}
 #cn-bars .ch span{font-size:11px;color:var(--cn-mut);overflow-wrap:anywhere}
+#cn-neck{background:var(--bg);border:1px solid var(--cn-line);border-radius:10px;padding:8px 4px 4px;min-width:0}
+#cn-neck svg{display:block;width:100%;height:auto}
+#cn-neck .fb{fill:#2A2118}
+#cn-neck .st{stroke:#B9B2A6;stroke-width:1}
+#cn-neck .fr{stroke:var(--tx3);stroke-width:1.2}
+#cn-neck .nut{stroke:var(--tx2);stroke-width:3.5}
+#cn-neck .mk{fill:var(--tx3);opacity:.45}
+#cn-neck .fn{font:600 9px var(--font-mono);fill:var(--tx3);text-anchor:middle}
+#cn-neck .nd circle{fill:#3E6FB0;stroke:var(--bg);stroke-width:1.5}
+#cn-neck .nd.rt circle{fill:#E8ECF2}
+#cn-neck .nd text{font:700 9px var(--font-mono);fill:#fff;text-anchor:middle;pointer-events:none}
+#cn-neck .nd.rt text{fill:#0B0D12}
+#cn-neck .nd.hit circle{fill:var(--cn-acc);stroke:#fff;stroke-width:2.5;transform-box:fill-box;transform-origin:center;transform:scale(1.35)}
+#cn-neck .nd.hit text{fill:#0B0D12}
+#cn-neck-meta{font-weight:400;opacity:.7}
 #cn-tab{display:flex;flex-direction:column;gap:4px;min-width:0;background:var(--bg);border:1px solid var(--cn-line);border-radius:10px;padding:8px}
 #cn-tab svg{display:block;width:100%;height:auto}
 #cn-tab .s{stroke:var(--bd2);stroke-width:1}
@@ -1553,7 +1568,7 @@ html body.touch-ui:not([data-page="scene"]) #pages{padding-bottom:24px!important
       <rect x="22" y="43" width="96" height="17" rx="8.5" fill="#6BA5F2"></rect>
       <rect x="26" y="70" width="72" height="12" rx="6" fill="#4A5468"></rect>
       <rect x="26" y="90" width="44" height="12" rx="6" fill="#3A4354"></rect>
-    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.72</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
+    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.73</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
 </div>
 
 <div id="pages">
@@ -2179,6 +2194,8 @@ Am | F | C | G"></textarea>
         <button id="cn-regen" type="button">↻ Nouveau chorus</button>
         <label class="tog"><input type="checkbox" id="cn-backing" checked> Accompagnement</label>
       </div>
+      <div class="cn-h">Manche <small id="cn-neck-meta"></small></div>
+      <div id="cn-neck"></div>
       <div id="cn-tab"></div>
       <ul class="legend">
         <li><code>5b7</code> tiré d'un ton</li><li><code>╱</code> glissé</li><li><code>⌒</code> lié</li><li><code>~</code> vibrato</li>
@@ -18022,7 +18039,7 @@ function rebuild(){
   analyze(one,key,S.style); analyze(segs,key,S.style);
   const solo=generate(segs,key,S.style,S.seed,S.dens);
   M={bars:pr.bars,one,segs,key,solo};
-  renderKey(); renderCircle(); renderBars(); renderTab();
+  renderKey(); renderCircle(); renderBars(); renderTab(); renderNeck();
   $('ascii').style.display='none';
 }
 function keyName(k){
@@ -18087,6 +18104,28 @@ function renderBars(){
 
 /* ---------- tablature ---------- */
 const SY=i=>40+i*14;
+
+/* ---------- manche : toutes les notes du chorus sur le manche, la note jouée s'allume ---------- */
+const NN=['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
+function renderNeck(){
+  const box=$('neck'); if(!box||!M||!M.solo) return;
+  const notes=M.solo.notes; if(!notes.length){ box.innerHTML=''; return; }
+  const maxF=notes.reduce((a,n)=>Math.max(a,n.fret),0), NF=Math.min(22,Math.max(12,maxF+1));
+  const W=Math.max(280,box.clientWidth||320), L=22, R=6, fw=(W-L-R)/NF, T=14, SG=17, H=T+5*SG+34;
+  const fx=f=>f===0?L-12:L+(f-.5)*fw, sy=i=>T+i*SG;
+  let g='<rect class="fb" x="'+L+'" y="'+(T-6)+'" width="'+(W-L-R)+'" height="'+(5*SG+12)+'" rx="3"/>';
+  for(let f=0;f<=NF;f++) g+='<line class="'+(f===0?'nut':'fr')+'" x1="'+(L+f*fw).toFixed(1)+'" x2="'+(L+f*fw).toFixed(1)+'" y1="'+(T-6)+'" y2="'+(T+5*SG+6)+'"/>';
+  for(let i=0;i<6;i++) g+='<line class="st" style="stroke-width:'+(.8+i*.35)+'" x1="'+L+'" x2="'+(W-R)+'" y1="'+sy(i)+'" y2="'+sy(i)+'"/>';
+  [3,5,7,9,12,15,17,19,21].forEach(f=>{ if(f>NF) return; const x=L+(f-.5)*fw, cy=T+2.5*SG; if(f===12) g+='<circle class="mk" cx="'+x.toFixed(1)+'" cy="'+(cy-SG)+'" r="3"/><circle class="mk" cx="'+x.toFixed(1)+'" cy="'+(cy+SG)+'" r="3"/>'; else g+='<circle class="mk" cx="'+x.toFixed(1)+'" cy="'+cy+'" r="3"/>'; });
+  for(let f=1;f<=NF;f++) g+='<text class="fn" x="'+(L+(f-.5)*fw).toFixed(1)+'" y="'+(T+5*SG+22)+'">'+f+'</text>';
+  const seen={}; notes.forEach(n=>{ seen[n.string+'-'+n.fret]=n; });
+  const rootPcs={}; M.segs.forEach(g2=>{ rootPcs[g2.c.pc]=1; });
+  Object.keys(seen).forEach(k=>{ const n=seen[k], pc=((n.pitch%12)+12)%12;
+    g+='<g class="nd'+(rootPcs[pc]?' rt':'')+'" id="cn-nd-'+k+'"><circle cx="'+fx(n.fret).toFixed(1)+'" cy="'+sy(n.string)+'" r="7.2"/><text x="'+fx(n.fret).toFixed(1)+'" y="'+(sy(n.string)+3.2)+'">'+NN[pc]+'</text></g>'; });
+  box.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Notes du chorus sur le manche de guitare">'+g+'</svg>';
+  const m=$('neck-meta'); if(m) m.textContent='— '+Object.keys(seen).length+' positions · blanc = fondamentale d\'un accord';
+}
+function neckHit(n){ if(P&&P.nk){ P.nk.classList.remove('hit'); P.nk=null; } if(n){ const e=$('nd-'+n.string+'-'+n.fret); if(e){ e.classList.add('hit'); if(P) P.nk=e; } } }
 function renderTab(){
   const box=$('tab'); const W=Math.max(280,box.clientWidth||320);
   const per=Math.max(1,Math.min(4,Math.floor(W/250))), bw=(W-2)/per, nb=M.solo.nb;
@@ -18113,7 +18152,7 @@ function renderTab(){
   }
   box.innerHTML=h;
 }
-let rz; const onSize=()=>{ clearTimeout(rz); rz=setTimeout(()=>{ const w=$('tab').clientWidth||0; if(M&&w>0&&Math.abs(Math.max(280,w)-M.W)>4){ stop(); renderTab(); } },200); };
+let rz; const onSize=()=>{ clearTimeout(rz); rz=setTimeout(()=>{ const w=$('tab').clientWidth||0; if(M&&w>0&&Math.abs(Math.max(280,w)-M.W)>4){ stop(); renderTab(); renderNeck(); } },200); };
 if(window.ResizeObserver) new ResizeObserver(onSize).observe($('tab')); else window.addEventListener('resize',onSize);
 
 /* ---------- son ---------- */
@@ -18176,6 +18215,7 @@ function play(){
 function clearMarks(){
   if(!P) return;
   if(P.on) P.on.classList.remove('hit');
+  if(P.nk) P.nk.classList.remove('hit');
   if(P.chord) P.chord.classList.remove('hit');
   if(P.bar) P.bar.classList.remove('now');
   if(P.wedge) P.wedge.forEach(e=>e&&e.classList.remove('now'));
@@ -18195,8 +18235,8 @@ function frame(){
   if(t>=M.solo.total+8){ stop(); return; }
   if(t>=0){
     const N=M.solo.notes;
-    while(P.ni<N.length&&N[P.ni].tick<=t){ if(P.on) P.on.classList.remove('hit'); P.on=$('f-'+P.ni); if(P.on) P.on.classList.add('hit'); P.cn=N[P.ni]; P.ni++; }
-    if(P.on&&P.cn&&t>P.cn.tick+P.cn.dur){ P.on.classList.remove('hit'); P.on=null; }
+    while(P.ni<N.length&&N[P.ni].tick<=t){ if(P.on) P.on.classList.remove('hit'); P.on=$('f-'+P.ni); if(P.on) P.on.classList.add('hit'); P.cn=N[P.ni]; neckHit(P.cn); P.ni++; }
+    if(P.on&&P.cn&&t>P.cn.tick+P.cn.dur){ P.on.classList.remove('hit'); P.on=null; neckHit(null); }
     let gi=P.gi; while(gi<M.segs.length-1&&M.segs[gi+1].tick<=t) gi++;
     if(gi!==P.gi&&gi>=0){
       P.gi=gi; const g=M.segs[gi], s=slotOf(g.c);
@@ -18268,7 +18308,7 @@ $('grille').value=S.text; fillSongs(); renderStyles(); syncCtl(); rebuild();
 <!-- Marqueur de version — mis à jour à chaque livraison -->
 <div style="position:fixed;bottom:2px;right:6px;font-size:9px;color:var(--tx3);
             opacity:.5;z-index:10;font-family:var(--font-mono);pointer-events:none">
-  v2.191.72 · 10/12/2026<span id="license-watermark"></span>
+  v2.191.73 · 10/12/2026<span id="license-watermark"></span>
 </div>
 <script>
   if(typeof LICENSED_TO === 'string' && LICENSED_TO.trim()){
