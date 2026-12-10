@@ -1568,7 +1568,7 @@ html body.touch-ui:not([data-page="scene"]) #pages{padding-bottom:24px!important
       <rect x="22" y="43" width="96" height="17" rx="8.5" fill="#6BA5F2"></rect>
       <rect x="26" y="70" width="72" height="12" rx="6" fill="#4A5468"></rect>
       <rect x="26" y="90" width="44" height="12" rx="6" fill="#3A4354"></rect>
-    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.75</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
+    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.77</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
 </div>
 
 <div id="pages">
@@ -11127,7 +11127,44 @@ function mvrCfgSync() {
 }
 function mvrCfgTog(_id) { var e = document.getElementById(_id); if (!e) return; e.checked = !e.checked; e.dispatchEvent(new Event("change", { bubbles: true })); setTimeout(mvrCfgSync, 80); }
 function mvrCfgNot() { var e = document.getElementById("pref-notation"); if (!e) return; e.value = e.value === "fr" ? "int" : "fr"; e.dispatchEvent(new Event("change", { bubbles: true })); mvrCfgSync(); }
-function mvrCfgUpd() { var ub = document.getElementById("cfg-update-btn"); if (ub && ub.style.display !== "none") applyPendingUpdate(); else mvrCheckUpdate(); setTimeout(mvrCfgSync, 600); setTimeout(mvrCfgSync, 2500); }
+function _mvrVerNum(v) { return String(v || "").split(".").map(function (x) { return parseInt(x, 10) || 0; }); }
+function _mvrVerGt(a, b) { a = _mvrVerNum(a); b = _mvrVerNum(b); for (var i = 0; i < Math.max(a.length, b.length); i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0); } return false; }
+/* mise à jour "dure" : retire le service worker et le cache de l'app (jamais les données ni la banque de sons) puis recharge depuis le réseau */
+function mvrHardUpdate() {
+  var _go = function () { location.replace(location.pathname + "?u=" + Date.now()); };
+  var _p = [];
+  try { if (navigator.serviceWorker) _p.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); })); } catch (_e) {}
+  try { if (window.caches) _p.push(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return /^mvr-cache-v/.test(k); }).map(function (k) { return caches.delete(k); })); })); } catch (_e) {}
+  Promise.all(_p).then(_go, _go);
+  setTimeout(_go, 4000);
+}
+function mvrCfgUpd() {
+  var ub = document.getElementById("cfg-update-btn"), has = ub && ub.style.display !== "none";
+  var il = document.querySelector("#ct-upd i"), tile = document.getElementById("ct-upd");
+  if (has) { if (il) il.textContent = "Mise à jour…"; applyPendingUpdate(); setTimeout(mvrHardUpdate, 5000); return; }
+  if (tile.getAttribute("data-busy")) return;
+  tile.setAttribute("data-busy", "1"); tile.classList.add("on"); if (il) il.textContent = "Recherche…";
+  var cur = ((document.getElementById("topbar-version") || {}).textContent || "").replace(/^v/, "").trim();
+  var u = "index.html?_=" + Date.now();
+  var done = function (remote) {
+    tile.removeAttribute("data-busy");
+    try { if (window.caches) caches.keys().then(function (ks) { ks.forEach(function (k) { if (/^mvr-cache-v/.test(k)) caches.open(k).then(function (c) { c.delete(u); c.delete(new URL(u, location.href).href); }); }); }); } catch (_e) {}
+    mvrCfgSync();
+    if (remote && _mvrVerGt(remote, cur)) {
+      showConfirm("Nouvelle version v" + remote + " disponible (tu as v" + cur + "). Mettre à jour maintenant ? Tes morceaux et réglages sont conservés.", function () {
+        if (_pendingUpdateWorker) { applyPendingUpdate(); setTimeout(mvrHardUpdate, 5000); } else mvrHardUpdate();
+      });
+    } else if (remote) {
+      showAlert("✓ MVR est à jour (v" + cur + ").");
+    } else {
+      showAlert("Impossible de vérifier : pas de connexion ?");
+    }
+  };
+  try { mvrCheckUpdate(); } catch (_e) {}
+  fetch(u, { cache: "no-store" }).then(function (r) { return r.text(); }).then(function (t) {
+    var m = t.match(/id="topbar-version">v?([0-9.]+)/); done(m ? m[1] : null);
+  }).catch(function () { done(null); });
+}
 function mvrCfgAI() { var a = document.getElementById("cfg-ai"); if (!a) return; var o = a.style.display === "none"; a.style.display = o ? "" : "none"; document.getElementById("ct-ai").classList.toggle("on", o); if (o) a.scrollIntoView({ block: "center" }); }
 setInterval(function () { if (document.body.getAttribute("data-page") === "cfg") mvrCfgSync(); }, 1000);
 function mvrCfgTranspose(_d) {
@@ -17751,13 +17788,13 @@ const SC={
 const CELLS={q:[12],e:[6,6],t:[4,4,4],s:[3,3,3,3],e_s:[6,3,3],s_e:[3,3,6],dq:[9,3],off:[-6,6],sy:[-3,3,-3,3],rest:[-12]};
 const DENSE=new Set(['s','e_s','s_e','t','sy']), SPARSE=new Set(['rest','tie','q']);
 const STYLES={
- blues:{n:'Blues',d:'Gamme blues, croches ternaires, tirés et vibrato, phrases question-réponse.',harm:'blues',tempo:92,swing:true,drive:.45,bright:2600,
+ blues:{lick:1,n:'Blues',d:'Gamme blues, croches ternaires, tirés et vibrato, phrases question-réponse.',harm:'blues',tempo:92,swing:true,drive:.45,bright:2600,
    cells:{q:2,e:5,t:4,s:.4,dq:1.5,off:2,rest:1.5,tie:2,e_s:.8},phrase:2,leap:.15,rep:.14,chrom:.08,bend:.32,slide:.2,legato:.3,vib:.8,motif:.6,pref:'any'},
- rock:{n:'Rock',d:'Pentatonique, croches et doubles, liés rapides, tirés sur les notes de l\'accord.',harm:'rock',tempo:120,swing:false,drive:.8,bright:3200,
+ rock:{lick:1,n:'Rock',d:'Pentatonique, croches et doubles, liés rapides, tirés sur les notes de l\'accord.',harm:'rock',tempo:120,swing:false,drive:.8,bright:3200,
    cells:{q:2,e:6,s:2.5,e_s:2,s_e:1.5,dq:1,off:1,rest:1,tie:1.5,t:.3},phrase:2,leap:.2,rep:.1,chrom:0,bend:.26,slide:.15,legato:.5,vib:.7,motif:.6,pref:'any'},
- jazz:{n:'Jazz',d:'Un mode par accord, tierces et septièmes sur les temps forts, approches chromatiques, swing.',harm:'jazz',tempo:140,swing:true,drive:0,bright:1500,
+ jazz:{lick:1,n:'Jazz',d:'Un mode par accord, tierces et septièmes sur les temps forts, approches chromatiques, swing.',harm:'jazz',tempo:140,swing:true,drive:0,bright:1500,
    cells:{e:9,t:2,q:1,off:2,rest:1.2,tie:.6,s:.3,dq:.5},phrase:2,leap:.25,rep:.03,chrom:.45,bend:0,slide:.08,legato:.2,vib:.2,motif:.45,run:[3,6],pref:'guide'},
- fusion:{n:'Jazz rock',d:'Lydien, dorien et altéré, doubles croches liées, grands intervalles, son saturé.',harm:'fusion',tempo:112,swing:false,drive:.45,bright:3000,
+ fusion:{lick:1,n:'Jazz rock',d:'Lydien, dorien et altéré, doubles croches liées, grands intervalles, son saturé.',harm:'fusion',tempo:112,swing:false,drive:.45,bright:3000,
    cells:{s:6,e:3,e_s:2,s_e:2,t:1,q:.7,off:1.5,rest:1,tie:1},phrase:2,leap:.3,rep:.03,chrom:.3,bend:.12,slide:.15,legato:.7,vib:.5,motif:.55,run:[4,8],pref:'guide'},
  world:{n:'World',d:'Mineur harmonique et phrygien dominant, rythmes pointés, ornements liés et glissés.',harm:'world',tempo:104,swing:false,drive:0,bright:2400,
    cells:{e:4,dq:4,e_s:2,s_e:2,t:2,q:1.5,off:2,rest:1,tie:1,s:1.5},phrase:2,leap:.15,rep:.1,chrom:.05,bend:.05,slide:.25,legato:.6,vib:.4,motif:.7,pref:'any'},
@@ -17918,6 +17955,88 @@ function scaleFor(g,nx,key,styleId){
   }
 }
 
+
+/* ---------- plans classiques de chorus guitare (licks) ----------
+   Chaque lick = suite "intervalle:duree" (demi-tons depuis la fondamentale de l'accord, duree en ticks : 12 = noire, 6 = croche, 3 = double),
+   b = tire, ~ = vibrato, xN = silence de N ticks. Un lick fait une mesure (48 ticks). */
+const LICKS={
+ blues:{
+  m:['7:6 10:6 12:12b 10:6 7:6 5:12~','12:6 10:6 12:6 10:6 7:12~ x12','15:6 12:6 10:6 7:6 5:6 3:6 0:12~','12:12b 10:6 7:6 10:12 7:12~','12:6 12:6 12:12 10:6 7:6 10:6 7:6','7:6 6:6 5:6 3:6 0:12~ x12','0:6 3:6 5:6 6:6 7:12b 5:6 3:6','10:12b 12:12b 10:12 7:12~'],
+  d:['0:6 3:6 4:6 7:6 9:12 7:12~','12:12 9:6 7:6 4:6 3:6 0:12~','7:6 9:6 7:6 4:6 3:6 4:6 0:12~','9:12b 7:6 4:6 3:12 0:12~','7:6 10:6 12:12b 10:6 7:6 5:12~','12:6 10:6 7:6 6:6 7:12 3:6 0:6'],
+  M:['0:6 2:6 4:6 7:6 9:12 7:12~','12:6 9:6 7:6 4:6 2:6 0:6 x12','4:6 7:6 9:6 12:12b 9:6 7:6 4:6'],
+  h:['0:6 3:6 6:6 10:6 6:12 3:12~','10:6 6:6 3:6 0:6 x24'],
+  e:{m:'7:12 5:12 3:6 0:18~',d:'9:12 7:12 4:6 0:18~',M:'9:12 7:12 4:6 0:18~',h:'6:12 3:12 0:24~'}},
+ rock:{
+  m:['7:6 10:6 12:12b 10:6 7:6 5:12~','12:3 10:3 12:3 10:3 12:3 10:3 12:3 10:3 7:12 x12','15:12b 12:12 10:12 7:12~','7:12b 7:12 10:12b 12:12~','15:6 12:6 10:6 7:6 5:6 3:6 0:12~','12:6 12:6 12:12 10:6 7:6 10:6 7:6','10:6 12:6 15:6 12:6 10:6 7:6 5:12~'],
+  d:['0:6 3:6 4:6 7:6 9:12 7:12~','12:12b 9:6 7:6 4:6 3:6 0:12~','12:3 10:3 12:3 10:3 12:3 10:3 7:12 x24','7:12b 10:12b 12:12 9:12~'],
+  M:['0:6 2:6 4:6 7:6 9:12 7:12~','12:6 9:6 7:6 4:6 2:6 0:6 x12','4:6 7:6 9:6 12:12b 9:6 7:6 4:6'],
+  h:['0:6 3:6 6:6 10:6 6:12 3:12~'],
+  e:{m:'12:12b 10:12 7:6 0:18~',d:'9:12 7:12 4:6 0:18~',M:'9:12 7:12 4:6 0:18~',h:'6:12 3:12 0:24~'}},
+ jazz:{
+  m:['0:6 2:6 3:6 5:6 7:6 9:6 10:6 12:6','12:6 10:6 9:6 7:6 5:6 3:6 2:6 0:6','0:6 3:6 7:6 10:6 14:12 12:12','4:6 2:6 3:12 7:6 10:6 7:6 x6','7:6 5:6 3:6 2:6 0:6 -2:6 -5:12 x6'],
+  d:['12:6 11:6 10:6 9:6 7:6 5:6 4:6 2:6','0:6 4:6 7:6 10:6 12:6 10:6 7:6 4:6','10:6 9:6 10:6 7:6 4:6 5:6 4:6 x6','10:6 8:6 7:6 4:6 3:6 1:6 0:12'],
+  M:['0:6 4:6 7:6 11:6 14:6 11:6 7:6 4:6','12:6 11:6 9:6 7:6 6:6 7:6 4:6 x6','4:6 7:6 9:6 11:6 12:12 x12'],
+  h:['0:6 3:6 6:6 10:6 12:6 10:6 6:6 3:6','10:6 8:6 6:6 3:6 1:6 0:6 x12'],
+  e:{m:'7:12 3:12 0:24~',d:'4:12 3:12 0:24~',M:'11:12 7:12 4:6 0:18~',h:'6:12 3:12 0:24~'}},
+ fusion:{
+  m:['0:3 3:3 5:3 7:3 10:3 7:3 5:3 3:3 0:3 3:3 5:3 7:3 10:12~','0:3 3:3 7:3 10:3 12:3 15:3 19:3 22:3 19:6 15:6 12:12~','14:3 12:3 10:3 9:3 7:3 5:3 3:3 2:3 0:12~ x12','0:3 5:3 10:3 15:3 12:3 7:3 3:3 0:3 3:6 7:6 10:12~','12:3 10:3 7:3 5:3 3:3 5:3 7:3 10:3 12:6 15:6 14:12~','7:3 10:3 14:3 17:3 14:3 10:3 7:3 3:3 5:6 7:6 3:12~'],
+  M:['0:3 4:3 7:3 11:3 14:3 11:3 7:3 4:3 6:6 7:6 4:12~','12:6 11:6 7:6 6:6 4:6 2:6 0:12~','0:3 4:3 6:3 7:3 11:3 12:3 14:3 18:3 16:6 14:6 11:12~'],
+  d:['10:6 8:6 7:6 4:6 3:6 1:6 0:12~','0:3 4:3 7:3 10:3 13:3 10:3 7:3 4:3 3:6 4:6 7:12~','12:3 10:3 8:3 7:3 4:3 3:3 1:3 0:3 3:6 4:6 7:12~'],
+  h:['0:3 3:3 6:3 10:3 12:3 10:3 6:3 3:3 0:12~ x12','12:3 10:3 6:3 3:3 0:3 3:3 6:3 10:3 12:12~ x12'],
+  e:{m:'10:12 7:12 3:6 0:18~',d:'4:12 3:12 0:24~',M:'11:12 7:12 4:6 0:18~',h:'6:12 3:12 0:24~'}}
+};
+function _lkClass(t){ return (t==='maj'||t==='maj7'||t==='aug')?'M':(t==='min'||t==='min7'||t==='mmaj')?'m':(t==='hdim'||t==='dim')?'h':'d'; }
+function _lkParse(str){
+  const out=[]; let t=0;
+  str.split(' ').forEach(tok=>{
+    let m=/^x(\d+)$/.exec(tok); if(m){ t+=+m[1]; return; }
+    m=/^(-?\d+):(\d+)([b~]*)$/.exec(tok); if(!m) return;
+    out.push({off:+m[1],tick:t,dur:+m[2],bend:m[3].indexOf('b')>=0,vib:m[3].indexOf('~')>=0}); t+=+m[2];
+  });
+  return out;
+}
+function lickCompose(segs,key,st,styleId,R,density,nb,winOf){
+  const lib=LICKS[styleId], notes=[], phr=Math.max(1,st.phrase);
+  const segAt=tk=>{ let g=segs[0]; for(const x of segs){ if(x.tick<=tk) g=x; } return g; };
+  const cache={}; const parsed=(cls,i)=>{ const k=cls+i; return cache[k]||(cache[k]=_lkParse(lib[cls][i])); };
+  const pickIdx=(cls,avoid)=>{ const arr=lib[cls]; let ws=arr.map((_,i)=>{ const n=parsed(cls,i).length; let w=1; if(density>=4) w+=n/6; if(density<=2) w+=1/Math.max(1,n/4); if(i===avoid) w*=.15; return w; });
+    let tot=ws.reduce((a,b)=>a+b,0), x=R()*tot; for(let i=0;i<arr.length;i++){ x-=ws[i]; if(x<=0) return i; } return arr.length-1; };
+  let prev=null;
+  for(let b=0;b<nb;b++){
+    const ph=Math.floor(b/phr), s=winOf(ph), lo=45+s, hi=68+s, mid=(lo+hi)/2;
+    const g1=segAt(b*48), g2=segAt(b*48+24), last=(b===nb-1);
+    const place=(g,toks,from,to)=>{
+      if(!toks.length) return;
+      const mn=Math.min(...toks.map(t=>t.off)), mx=Math.max(...toks.map(t=>t.off)), c=(mn+mx)/2;
+      let rootP=g.c.pc; while(rootP+c<mid-6) rootP+=12; while(rootP+c>mid+6) rootP-=12;
+      if(rootP+mn<lo-2) rootP+=12; if(rootP+mx>hi+3) rootP-=12;
+      toks.forEach(t=>{
+        if(t.tick<from||t.tick>=to) return;
+        let p=rootP+t.off, pc=((p%12)+12)%12;
+        if(!g.allowed.has(pc)&&t.dur>=6){ for(const d of [-1,1,-2,2]){ if(g.allowed.has((((p+d)%12)+12)%12)){ p+=d; break; } } }
+        const dur=Math.min(t.dur,to-t.tick);
+        notes.push({tick:b*48+t.tick,dur,pitch:p,win:s,strong:t.tick%12===0,g,hint:t.bend?'b':'',vibHint:t.vib&&dur>=12,ph});
+      });
+    };
+    if(last){ place(g1,_lkParse(lib.e[_lkClass(g1.c.t)]),0,48); prev=null; continue; }
+    const cls1=_lkClass(g1.c.t);
+    const asw=(g2!==g1);
+    let i1;
+    if(prev&&prev.cls===cls1&&(b%phr)===1&&R()<st.motif&&!asw) i1=prev.i; else i1=pickIdx(cls1,prev&&prev.cls===cls1?prev.i:-1);
+    let toks=parsed(cls1,i1);
+    if(asw){
+      place(g1,toks,0,24);
+      const cls2=_lkClass(g2.c.t), i2=pickIdx(cls2,-1);
+      place(g2,parsed(cls2,i2),24,48);
+      prev=null;
+    }else{
+      if(density<=2) place(g1,toks,0,24); else place(g1,toks,0,48);
+      prev={cls:cls1,i:i1};
+    }
+  }
+  return notes;
+}
+
 /* ---------- composition du chorus ---------- */
 function generate(segs,key,styleId,seed,density){
   const st=STYLES[styleId], R=mulberry32(seed);
@@ -17939,9 +18058,10 @@ function generate(segs,key,styleId,seed,density){
   const f0=(key.tonic-4+12)%12; let base=(key.mode==='min'||key.blues)?f0:f0-1; if(base<1) base+=12;
   const l1=base+5<=14?base+5:base-7, l2=base+7<=14?base+7:(base-5>=1?base-5:l1);
   const winOf=ph=>{ const f=P>1?ph/(P-1):0; return f<.35?base:f<.6?l1:f<.9?l2:l1; };
-  const notes=ev.filter(e=>!e.rest); let cur=null,dir=1,pw=null,si=0,runLeft=0,pj=0,useM=false; const motifD=[]; const RUN=st.run||[2,5];
+  const lkNotes=(st.lick&&LICKS[styleId])?lickCompose(segs,key,st,styleId,R,density,nb,winOf):null;
+  const notes=lkNotes||ev.filter(e=>!e.rest); let cur=null,dir=1,pw=null,si=0,runLeft=0,pj=0,useM=false; const motifD=[]; const RUN=st.run||[2,5];
   const near=(arr,x)=>arr.reduce((a,b)=>Math.abs(b-x)<Math.abs(a-x)?b:a);
-  notes.forEach((n,i)=>{
+  if(!lkNotes) notes.forEach((n,i)=>{
     while(si<segs.length-1&&segs[si+1].tick<=n.tick) si++;
     const g=segs[si], s=winOf(n.ph), lo=45+s, hi=68+s, pool=[],ct=[],gt=[];
     for(let p=lo;p<=hi;p++){ const pc=p%12; if(g.allowed.has(pc)) pool.push(p); if(g.cpcs.has(pc)) ct.push(p); if(g.gpcs.has(pc)) gt.push(p); }
@@ -17983,7 +18103,7 @@ function generate(segs,key,styleId,seed,density){
     if(i===notes.length-1){ const tp=g.cpcs.has(key.tonic)?key.tonic:g.c.pc, c3=[]; for(let p=lo;p<=hi;p++) if(p%12===tp) c3.push(p); cand=near(c3,cur===null?cand:cur); }
     n.pitch=cur=cand; n.win=pw=s; n.strong=strong; n.g=g;
   });
-  for(let i=0;i<notes.length-1;i++){
+  for(let i=0;i<notes.length-1&&!lkNotes;i++){
     const a=notes[i], b=notes[i+1];
     if(b.strong&&a.tick+a.dur===b.tick&&a.dur<=6&&a.ph===b.ph&&R()<st.chrom){ const p=b.pitch+(a.pitch>b.pitch?1:-1); if(p>=45+a.win&&p<=68+a.win) a.pitch=p; }
   }
@@ -17995,10 +18115,11 @@ function generate(segs,key,styleId,seed,density){
     n.string=ps=best.s; n.fret=best.f;
     const prev=notes[i-1], contig=prev&&prev.tick+prev.dur===n.tick;
     n.tech=''; n.vib=false;
-    if(contig&&prev.string===n.string&&prev.fret!==n.fret&&Math.abs(prev.fret-n.fret)<=4&&n.dur<=6&&prev.dur<=6&&prev.tech!=='b'&&R()<st.legato) n.tech=n.fret>prev.fret?'h':'p';
+    if(n.hint==='b'&&n.string<=2&&n.fret-2>=1&&n.dur>=6) n.tech='b';
+    else if(contig&&prev.string===n.string&&prev.fret!==n.fret&&Math.abs(prev.fret-n.fret)<=4&&n.dur<=6&&prev.dur<=6&&prev.tech!=='b'&&R()<st.legato) n.tech=n.fret>prev.fret?'h':'p';
     else if(n.string<=2&&n.dur>=6&&n.fret-2>=1&&(n.g.cpcs.has(n.pitch%12)||n.dur>=12)&&R()<st.bend) n.tech='b';
     else if(n.dur>=6&&n.fret-2>=1&&R()<st.slide){ n.tech='s'; n.from=n.g.allowed.has((n.pitch-2)%12)?2:1; }
-    if(n.dur>=12&&R()<st.vib) n.vib=true;
+    if(n.vibHint||(n.dur>=12&&R()<st.vib)) n.vib=true;
     delete n.g;
   });
   return {notes,nb,total:nb*48};
@@ -18344,7 +18465,7 @@ $('grille').value=S.text; fillSongs(); renderStyles(); syncCtl(); rebuild();
 <!-- Marqueur de version — mis à jour à chaque livraison -->
 <div style="position:fixed;bottom:2px;right:6px;font-size:9px;color:var(--tx3);
             opacity:.5;z-index:10;font-family:var(--font-mono);pointer-events:none">
-  v2.191.75 · 10/12/2026<span id="license-watermark"></span>
+  v2.191.77 · 10/12/2026<span id="license-watermark"></span>
 </div>
 <script>
   if(typeof LICENSED_TO === 'string' && LICENSED_TO.trim()){
