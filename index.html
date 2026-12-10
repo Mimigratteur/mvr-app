@@ -1516,6 +1516,21 @@ body.scene-dark #osmd-render-target svg{filter:invert(.9) hue-rotate(180deg)}
 #cn-root .tog{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--cn-mut);cursor:pointer;min-height:44px}
 #cn-root .tog input{width:18px;height:18px;accent-color:var(--G)}
 #cn-ascii{display:none;font-size:10.5px;min-height:150px;white-space:pre;overflow:auto;width:100%}
+/* v2.191.68 : Réglages en menu d'icônes (les anciennes lignes restent dans le DOM, masquées, pour leurs fonctions) */
+#page-cfg .cfg-old{display:none!important}
+#cfg-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:4px 0 6px}
+#cfg-tiles button,#cfg-tiles .ct-wide{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-height:84px;padding:10px 4px;border-radius:16px;border:none!important;color:#C9D1DE;font:500 13px/1.15 inherit;text-align:center;background:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.015)),#1E2430!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.10),inset 0 -1px 0 rgba(0,0,0,.35),0 3px 8px rgba(0,0,0,.35)!important}
+#cfg-tiles svg{width:26px;height:26px;color:#6BA5F2}
+#cfg-tiles .ct-wide{grid-column:1/-1;flex-direction:row;justify-content:space-between;padding:10px 14px;min-height:64px}
+#cfg-tiles .ct-wide svg{flex:none}
+#cfg-tiles .ct-wide span{flex:1;text-align:left;margin-left:10px}
+#cfg-tiles .ct-st{display:flex;align-items:center;gap:6px}
+#cfg-tiles .ct-st button{min-height:38px;width:42px;padding:0;border-radius:12px;font-size:18px;flex-direction:row}
+#cfg-tiles .ct-st b{min-width:34px;text-align:center;color:#6BA5F2;font-size:18px}
+#cfg-tiles button.on{background:rgba(107,165,242,.18)!important;color:#6BA5F2;box-shadow:inset 0 0 0 1.5px rgba(107,165,242,.55),0 3px 8px rgba(0,0,0,.35)!important}
+#cfg-tiles i{font-style:normal;font-size:10.5px;color:#8B95A8;min-height:12px}
+#cfg-tiles button.on i{color:#6BA5F2}
+#cfg-tiles .ct-full{grid-column:1/-1;min-height:60px;flex-direction:row}#cfg-tiles .ct-red{color:#E5604D}#cfg-tiles .ct-red svg{color:#E5604D}
 /* v2.191.67 : l'ancienne barre du bas fait double emploi avec le menu à icônes (≡) → masquée */
 html body.touch-ui #bottom-nav,html body.touch-ui:not([data-page="scene"]) #bottom-nav{display:none!important}
 html body.touch-ui:not([data-page="scene"]) #pages{padding-bottom:24px!important}
@@ -1538,7 +1553,7 @@ html body.touch-ui:not([data-page="scene"]) #pages{padding-bottom:24px!important
       <rect x="22" y="43" width="96" height="17" rx="8.5" fill="#6BA5F2"></rect>
       <rect x="26" y="70" width="72" height="12" rx="6" fill="#4A5468"></rect>
       <rect x="26" y="90" width="44" height="12" rx="6" fill="#3A4354"></rect>
-    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.67</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
+    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.68</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
 </div>
 
 <div id="pages">
@@ -2182,8 +2197,21 @@ Am | F | C | G"></textarea>
 
 <!-- ══ RÉGLAGES ══ -->
 <div class="pg" id="page-cfg">
-  <div style="font-weight:600;font-size:14px;margin-bottom:8px">⚙️ Réglages</div>
-  <div class="card" style="display:flex;flex-direction:column">
+  <div id="cfg-tiles">
+    <button type="button" id="ct-pedal" onclick="mvrCfgTog('pref-pedal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14l-1.5-6.5a3 3 0 0 0-2.9-2.3H9.4a3 3 0 0 0-2.9 2.3z"/><path d="M4 20h16"/></svg><span>Pédale</span><i></i></button>
+    <button type="button" id="ct-wake" onclick="mvrCfgTog('pref-wake')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Écran allumé</span><i></i></button>
+    <button type="button" id="ct-pre" onclick="mvrCfgTog('pref-precount')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="7"/><path d="M12 9v4l2.5 2M9.5 3h5"/></svg><span>Précompte</span><i></i></button>
+    <div id="ct-tr" class="ct-wide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v14M4 15l3 3 3-3M17 20V6M14 9l3-3 3 3"/></svg><span>Transposition</span>
+      <div class="ct-st"><button type="button" onclick="mvrCfgTranspose(-1);mvrCfgSync()">−</button><b id="ct-trv">0</b><button type="button" onclick="mvrCfgTranspose(1);mvrCfgSync()">+</button><button type="button" onclick="mvrCfgTranspose(0);mvrCfgSync()">0</button></div></div>
+    <button type="button" id="ct-not" onclick="mvrCfgNot()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18 9 6l5 12M5.8 14h6.4M17 8v10M17 8h3"/></svg><span>Notation</span><i></i></button>
+    <button type="button" id="ct-upd" onclick="mvrCfgUpd()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v4.5h-4.5"/></svg><span id="ct-updl">Mise à jour</span><i id="ct-updi"></i></button>
+    <button type="button" onclick="exportDialog()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg><span>Exporter</span></button>
+    <button type="button" onclick="document.getElementById('imp-backup').click()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg><span>Importer</span></button>
+    <button type="button" onclick="document.getElementById('imp-audio-batch').click()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span>Rattacher audio</span></button>
+    <button type="button" id="ct-ai" onclick="mvrCfgAI()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 8V4.5M9 13.5h.01M15 13.5h.01"/></svg><span>Assistant IA</span></button>
+    <button type="button" class="ct-red ct-full" onclick="clearAll()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/></svg><span>Tout effacer</span></button>
+  </div>
+  <div class="card cfg-old" style="display:flex;flex-direction:column">
     <div class="cfg-row">
       <label>🦶 Pédale Bluetooth (espace = play/pause)</label>
       <input type="checkbox" id="pref-pedal" onchange="savePrefs()">
@@ -2218,22 +2246,22 @@ Am | F | C | G"></textarea>
       <button class="btn-sm" id="cfg-check-btn" onclick="mvrCheckUpdate()">Vérifier</button>
     </div>
   </div>
-  <div class="row" style="margin-top:10px">
+  <div class="row cfg-old" style="margin-top:10px">
     <button onclick="exportDialog()" title="Tout, une setlist ou un morceau — sans l'audio">⬆ Exporter</button>
     <button onclick="document.getElementById(&#39;imp-backup&#39;).click()" title="Un fichier exporté (.zip ou .json) : morceau, setlist ou tout">⬇ Importer</button>
     <input type="file" id="imp-backup" style="display:none" onchange="importPackage(this)">
   </div>
   <div id="backup-status" style="font-size:12px;color:var(--tx2);margin-top:6px"></div>
-  <div class="row" style="margin-top:10px">
+  <div class="row cfg-old" style="margin-top:10px">
     <button onclick="document.getElementById(&#39;imp-audio-batch&#39;).click()">🎵 Rattacher tous les fichiers audio</button>
     <input type="file" id="imp-audio-batch" multiple style="display:none" onchange="batchAttachAudio(this)">
   </div>
   <div id="batch-audio-status" style="font-size:12px;color:var(--tx2);margin-top:6px"></div>
-  <div class="row" style="margin-top:14px;padding-top:10px;border-top:.5px solid var(--bd)">
+  <div class="row cfg-old" style="margin-top:14px;padding-top:10px;border-top:.5px solid var(--bd)">
     <button class="btn-r" onclick="clearAll()">🗑 Tout effacer</button>
   </div>
 
-  <div style="font-weight:600;font-size:14px;margin-top:16px;margin-bottom:6px">🤖 Assistant IA (optionnel)</div>
+  <div id="cfg-ai" style="display:none"><div style="font-weight:600;font-size:14px;margin-top:16px;margin-bottom:6px">Assistant IA (optionnel)</div>
   <div class="card" style="display:flex;flex-direction:column">
     <div style="font-size:11.5px;color:var(--tx3);margin-bottom:8px">
       Facultatif — pour ceux qui veulent une détection d'accords bien plus
@@ -2250,7 +2278,7 @@ Am | F | C | G"></textarea>
     </div>
     <div id="api-key-status" style="font-size:11px;color:var(--tx3);margin-top:4px"></div>
     <a href="https://console.anthropic.com/settings/keys" target="_blank" style="font-size:11px;color:var(--A);margin-top:4px">Obtenir une clé sur console.anthropic.com ↗</a>
-  </div>
+  </div></div>
 
   <p style="font-size:11px;color:var(--tx3);margin-top:8px">v4.1 · 100% hors connexion</p>
 </div>
@@ -11072,6 +11100,24 @@ function tabApplyTranspose() {
     try { if (tabApi.loadMidiForScore) tabApi.loadMidiForScore(); } catch (_m) {}
   } catch (_e) {}
 }
+
+function mvrCfgSync() {
+  function g(i) { var e = document.getElementById(i); return e ? e : { checked: false, value: "", textContent: "" }; }
+  function st(id, on, txt) { var b = document.getElementById(id); if (!b) return; b.classList.toggle("on", !!on); var i = b.querySelector("i"); if (i && txt !== undefined) i.textContent = txt; }
+  st("ct-pedal", g("pref-pedal").checked, g("pref-pedal").checked ? "Activée" : "Désactivée");
+  st("ct-wake", g("pref-wake").checked, g("pref-wake").checked ? "Activé" : "Désactivé");
+  st("ct-pre", g("pref-precount").checked, g("pref-precount").checked ? "Activé" : "Désactivé");
+  st("ct-not", true, g("pref-notation").value === "fr" ? "Do Ré Mi" : "A B C");
+  var v = document.getElementById("ct-trv"); if (v) v.textContent = g("cfg-transpose-v").textContent || "0";
+  var ub = document.getElementById("cfg-update-btn"), has = ub && ub.style.display !== "none";
+  var lab = document.getElementById("ct-updl"); if (lab) lab.textContent = has ? "Mettre à jour" : "Vérifier";
+  st("ct-upd", has, has ? "Nouvelle version" : (g("cfg-update-label").textContent || "").replace(/^✓\s*/, ""));
+}
+function mvrCfgTog(_id) { var e = document.getElementById(_id); if (!e) return; e.checked = !e.checked; e.dispatchEvent(new Event("change", { bubbles: true })); setTimeout(mvrCfgSync, 80); }
+function mvrCfgNot() { var e = document.getElementById("pref-notation"); if (!e) return; e.value = e.value === "fr" ? "int" : "fr"; e.dispatchEvent(new Event("change", { bubbles: true })); mvrCfgSync(); }
+function mvrCfgUpd() { var ub = document.getElementById("cfg-update-btn"); if (ub && ub.style.display !== "none") applyPendingUpdate(); else mvrCheckUpdate(); setTimeout(mvrCfgSync, 600); setTimeout(mvrCfgSync, 2500); }
+function mvrCfgAI() { var a = document.getElementById("cfg-ai"); if (!a) return; var o = a.style.display === "none"; a.style.display = o ? "" : "none"; document.getElementById("ct-ai").classList.toggle("on", o); if (o) a.scrollIntoView({ block: "center" }); }
+setInterval(function () { if (document.body.getAttribute("data-page") === "cfg") mvrCfgSync(); }, 1000);
 function mvrCfgTranspose(_d) {
   if (_d === 0) { if (transposeOff) doTranspose(-transposeOff); } else doTranspose(_d);
   mvrCfgTrSync();
@@ -18221,7 +18267,7 @@ $('grille').value=S.text; fillSongs(); renderStyles(); syncCtl(); rebuild();
 <!-- Marqueur de version — mis à jour à chaque livraison -->
 <div style="position:fixed;bottom:2px;right:6px;font-size:9px;color:var(--tx3);
             opacity:.5;z-index:10;font-family:var(--font-mono);pointer-events:none">
-  v2.191.67 · 10/12/2026<span id="license-watermark"></span>
+  v2.191.68 · 10/12/2026<span id="license-watermark"></span>
 </div>
 <script>
   if(typeof LICENSED_TO === 'string' && LICENSED_TO.trim()){
