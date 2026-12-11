@@ -1594,7 +1594,7 @@ html body.touch-ui:not([data-page="scene"]) #pages{padding-bottom:24px!important
       <rect x="22" y="43" width="96" height="17" rx="8.5" fill="#6BA5F2"></rect>
       <rect x="26" y="70" width="72" height="12" rx="6" fill="#4A5468"></rect>
       <rect x="26" y="90" width="44" height="12" rx="6" fill="#3A4354"></rect>
-    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.88</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
+    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.89</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
 </div>
 
 <div id="pages">
@@ -6292,11 +6292,14 @@ function parseGridPaper(_0x7cc519) {
       return;
     }
     var _0x14c12d;
+    var _isCh = function (_w) { return /^([A-G][#b♯♭]?[^\s|]*|N\.?C\.?|%|-|x\d+)$/.test(_w); };
     if (_0x49520b.indexOf("|") !== -1) {
-      _0x14c12d = _0x49520b.split("|").map(function (_0x2aa105) {
+      _0x14c12d = _0x49520b.replace(/^\s*\|+\s*/, "").replace(/\s*\|+\s*$/, "").split("|").map(function (_0x2aa105) {
         var _0x58d934 = _0x2bca62;
         return _0x2aa105.trim();
       });
+    } else if (!/[,;]/.test(_0x49520b) && _0x49520b.split(/\s+/).length > 1 && _0x49520b.split(/\s+/).every(_isCh)) {
+      _0x14c12d = _0x49520b.split(/\s+/);
     } else {
       _0x14c12d = _0x49520b.split(/[,;]+/).map(function (_0x6bad3) {
         var _0x23e320 = _0x2bca62;
@@ -10496,6 +10499,25 @@ document.addEventListener("input", function (_0x27fc99) {
     gridPaperModel[_0x30586f].annotation = _0x27fc99.target.value;
     gpDraftGrid = serializeGridPaper(gridPaperModel);
   }
+});
+document.addEventListener("keydown", function (_e) {
+  try {
+    if (gpMode !== "edit" || !gridPaperModel) return;
+    var _t = _e.target;
+    if (!_t || !_t.classList || !_t.classList.contains("gp-beatcell-input")) return;
+    if (_e.key !== "Tab" && _e.key !== "Enter") return;
+    if (_e.key === "Tab" && _e.shiftKey) return;
+    var _all = Array.prototype.slice.call(document.querySelectorAll(".gp-beatcell-input"));
+    var _i = _all.indexOf(_t);
+    if (_i < 0) return;
+    _e.preventDefault();
+    if (_i < _all.length - 1) { _all[_i + 1].focus(); try { _all[_i + 1].select(); } catch (_x) {} return; }
+    /* dernière case de la dernière mesure : on ajoute une mesure pour continuer la saisie */
+    var _r = parseInt(_t.dataset.gmrow, 10);
+    gpAddMeasure(_r);
+    var _n = document.querySelector('.gp-beatcells[data-gmrow="' + _r + '"][data-gmmeasure="' + (gridPaperModel[_r].measures.length - 1) + '"] .gp-beatcell-input');
+    if (_n) _n.focus();
+  } catch (_err) {}
 });
 function lycSetMode(_0xc072cc) {
   var _0x2a5cda = _0x4bc6f9;
@@ -18528,7 +18550,7 @@ $('grille').value=S.text; fillSongs(); renderStyles(); syncCtl(); rebuild();
 <!-- Marqueur de version — mis à jour à chaque livraison -->
 <div style="position:fixed;bottom:2px;right:6px;font-size:9px;color:var(--tx3);
             opacity:.5;z-index:10;font-family:var(--font-mono);pointer-events:none">
-  v2.191.88 · 10/12/2026<span id="license-watermark"></span>
+  v2.191.89 · 10/12/2026<span id="license-watermark"></span>
 </div>
 <script>
   if(typeof LICENSED_TO === 'string' && LICENSED_TO.trim()){
