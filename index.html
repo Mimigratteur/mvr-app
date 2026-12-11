@@ -1439,6 +1439,22 @@ body.scene-dark .gp-beatcell-labeled{background:#2E3645;border-color:#475066;col
 body.scene-dark .gp-measure-box.gp-measure-current{background:#27405F;border-color:#5AA0FF;box-shadow:0 0 0 2px #5AA0FF}
 body.scene-dark .gp-beatcell-active{background:#5AA0FF!important;border-color:#5AA0FF!important;color:#0B0D12!important}
 body.scene-dark .gp-annotation-input{color:#E8ECF2}
+/* --- Mode Modifier de la grille : même look sombre que le reste de l'appli --- */
+body.scene-dark .gp-annotation-input{border-bottom:1.5px dashed #3E4757;font-size:14px}
+body.scene-dark .gp-annotation-input::placeholder{color:#6B7488}
+body.scene-dark .gp-annotation-input:focus{border-bottom-color:#5AA0FF}
+body.scene-dark .gp-measure-box:has(.gp-beatcells-edit){border:1px solid #3E4757;border-radius:12px;background:#1F2430;margin:16px 6px 0 0;height:auto;min-height:58px}
+body.scene-dark .gp-measure-box:has(.gp-beatcells-edit) .gp-beatcells{padding:6px 4px 4px;gap:4px;height:auto}
+body.scene-dark .gp-measure-box:has(.gp-beatcells-edit) .gp-measure-num{top:-1px;left:8px;font-size:10px;color:#7B8496}
+body.scene-dark .gp-beatcell-input{background:#2A3140;border:1px solid #3E4757;border-radius:8px;color:#F2F4F8;height:44px;font-size:15px}
+body.scene-dark .gp-beatcell-input:focus{border-color:#5AA0FF;background:#31394B;box-shadow:0 0 0 2px rgba(90,160,255,.25)}
+body.scene-dark .gp-beatcell-input::placeholder{color:#566078}
+body.scene-dark .gp-measure-handle{width:24px;height:24px;top:-12px;right:8px;background:#2E3645;border:1px solid #5AA0FF;color:#8DB4FF;font-size:14px;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+body.scene-dark .gp-row-controls{margin:10px 0 0}
+body.scene-dark .gp-row-controls button{background:#2E3645;border:1px solid #3E4757;color:#C8D0DE;border-radius:10px;padding:6px 12px;font-size:12px}
+body.scene-dark .gp-row-controls button.gp-row-del{color:#FF8A78;border-color:#5A3A38}
+body.scene-dark #grid-paper button[onclick="gpAddRow()"]{background:#2E3645!important;border:1px dashed #5A6580!important;color:#C8D0DE!important;border-radius:10px!important}
+
 body.scene-dark #img-stage,body.scene-dark #osmd-stage{background:#1B1F27}
 body.scene-dark #img-stage img{filter:invert(.9) hue-rotate(180deg)}
 body.scene-dark #osmd-render-target svg{filter:invert(.9) hue-rotate(180deg)}
@@ -1594,7 +1610,7 @@ html body.touch-ui:not([data-page="scene"]) #pages{padding-bottom:24px!important
       <rect x="22" y="43" width="96" height="17" rx="8.5" fill="#6BA5F2"></rect>
       <rect x="26" y="70" width="72" height="12" rx="6" fill="#4A5468"></rect>
       <rect x="26" y="90" width="44" height="12" rx="6" fill="#3A4354"></rect>
-    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.90</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
+    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.91</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
 </div>
 
 <div id="pages">
@@ -18582,7 +18598,7 @@ $('grille').value=S.text; fillSongs(); renderStyles(); syncCtl(); rebuild();
 <!-- Marqueur de version — mis à jour à chaque livraison -->
 <div style="position:fixed;bottom:2px;right:6px;font-size:9px;color:var(--tx3);
             opacity:.5;z-index:10;font-family:var(--font-mono);pointer-events:none">
-  v2.191.90 · 10/12/2026<span id="license-watermark"></span>
+  v2.191.91 · 10/12/2026<span id="license-watermark"></span>
 </div>
 <script>
   if(typeof LICENSED_TO === 'string' && LICENSED_TO.trim()){
