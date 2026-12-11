@@ -1594,7 +1594,7 @@ html body.touch-ui:not([data-page="scene"]) #pages{padding-bottom:24px!important
       <rect x="22" y="43" width="96" height="17" rx="8.5" fill="#6BA5F2"></rect>
       <rect x="26" y="70" width="72" height="12" rx="6" fill="#4A5468"></rect>
       <rect x="26" y="90" width="44" height="12" rx="6" fill="#3A4354"></rect>
-    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.89</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
+    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.90</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
 </div>
 
 <div id="pages">
@@ -6556,7 +6556,7 @@ function renderGridPaper(_0x574c49, _0x13f2b6, _0x1ec8d8) {
         _0xbf55e2 += "<div class=\"gp-beatcells gp-beatcells-edit\" data-gmrow=\"" + _0x4b382c + "\" data-gmmeasure=\"" + _0x39aa1a + "\" style=\"width:" + _0xeditBoxWidth + "px\">";
         _0x52f5daedit.forEach(function (_0x1317cdedit, _0xd0e4e4edit) {
           var _0x1317display = _0x1317cdedit === "-" ? "" : _0x1317cdedit || "";
-          _0xbf55e2 += "<input class=\"gp-beatcell-input\" value=\"" + _0x1317display + "\" placeholder=\"-\" data-gmrow=\"" + _0x4b382c + "\" data-gmmeasure=\"" + _0x39aa1a + "\" data-subidx=\"" + _0xd0e4e4edit + "\">";
+          _0xbf55e2 += "<input class=\"gp-beatcell-input\" enterkeyhint=\"next\" autocapitalize=\"characters\" autocomplete=\"off\" autocorrect=\"off\" spellcheck=\"false\" value=\"" + _0x1317display + "\" placeholder=\"-\" data-gmrow=\"" + _0x4b382c + "\" data-gmmeasure=\"" + _0x39aa1a + "\" data-subidx=\"" + _0xd0e4e4edit + "\">";
         });
         _0xbf55e2 += "</div>";
       } else {
@@ -10500,25 +10500,57 @@ document.addEventListener("input", function (_0x27fc99) {
     gpDraftGrid = serializeGridPaper(gridPaperModel);
   }
 });
+/* saisie de grille : passer à la case suivante (crée une mesure au bout de la ligne) */
+function _gpAdvance(_t) {
+  var _all = Array.prototype.slice.call(document.querySelectorAll(".gp-beatcell-input"));
+  var _i = _all.indexOf(_t);
+  if (_i < 0) return null;
+  if (_i < _all.length - 1) { _all[_i + 1].focus(); try { _all[_i + 1].select(); } catch (_x) {} return _all[_i + 1]; }
+  var _r = parseInt(_t.dataset.gmrow, 10);
+  gpAddMeasure(_r);
+  var _n = document.querySelector('.gp-beatcells[data-gmrow="' + _r + '"][data-gmmeasure="' + (gridPaperModel[_r].measures.length - 1) + '"] .gp-beatcell-input');
+  if (_n) _n.focus();
+  return _n;
+}
+var _gpKeyDone = false;
 document.addEventListener("keydown", function (_e) {
   try {
+    _gpKeyDone = false;
     if (gpMode !== "edit" || !gridPaperModel) return;
     var _t = _e.target;
     if (!_t || !_t.classList || !_t.classList.contains("gp-beatcell-input")) return;
-    if (_e.key !== "Tab" && _e.key !== "Enter") return;
-    if (_e.key === "Tab" && _e.shiftKey) return;
-    var _all = Array.prototype.slice.call(document.querySelectorAll(".gp-beatcell-input"));
-    var _i = _all.indexOf(_t);
-    if (_i < 0) return;
-    _e.preventDefault();
-    if (_i < _all.length - 1) { _all[_i + 1].focus(); try { _all[_i + 1].select(); } catch (_x) {} return; }
-    /* dernière case de la dernière mesure : on ajoute une mesure pour continuer la saisie */
-    var _r = parseInt(_t.dataset.gmrow, 10);
-    gpAddMeasure(_r);
-    var _n = document.querySelector('.gp-beatcells[data-gmrow="' + _r + '"][data-gmmeasure="' + (gridPaperModel[_r].measures.length - 1) + '"] .gp-beatcell-input');
-    if (_n) _n.focus();
+    var _isNext = (_e.key === "Enter" || _e.key === "Tab" || _e.keyCode === 13 || _e.keyCode === 9) && !(_e.key === "Tab" && _e.shiftKey);
+    if (!_isNext) return;
+    _e.preventDefault(); _gpKeyDone = true;
+    _gpAdvance(_t);
   } catch (_err) {}
 });
+document.addEventListener("keyup", function (_e) {
+  try {
+    /* claviers mobiles : la touche « Suivant » n'envoie parfois la touche Entrée qu'au relâchement */
+    if (_gpKeyDone || gpMode !== "edit" || !gridPaperModel) return;
+    var _t = _e.target;
+    if (!_t || !_t.classList || !_t.classList.contains("gp-beatcell-input")) return;
+    if (_e.key === "Enter" || _e.keyCode === 13) _gpAdvance(_t);
+  } catch (_err) {}
+});
+/* un espace dans une case = accord suivant (les noms d'accords n'ont pas d'espace) ; "G Bm7 Em Am" collé ou tapé d'un trait se répartit */
+document.addEventListener("input", function (_e) {
+  try {
+    var _t = _e.target;
+    if (gpMode !== "edit" || !gridPaperModel || !_t || !_t.classList || !_t.classList.contains("gp-beatcell-input")) return;
+    if (_e._gpSplit || !/\s/.test(_t.value)) return;
+    var _toks = _t.value.split(/\s+/), _cur = _t, _k;
+    var _fire = function (_el, _v) { _el.value = _v; var _ev = new Event("input", { bubbles: true }); _ev._gpSplit = true; _el.dispatchEvent(_ev); };
+    var _first = _toks[0], _rest = _toks.slice(1);
+    _fire(_cur, _first);
+    for (_k = 0; _k < _rest.length; _k++) {
+      _cur = _gpAdvance(_cur); if (!_cur) break;
+      if (_rest[_k] !== "") { _fire(_cur, _rest[_k]); _cur = document.activeElement && document.activeElement.classList.contains("gp-beatcell-input") ? document.activeElement : _cur; }
+    }
+    if (_cur) { var _L = document.activeElement; if (_L && _L !== _cur && _L.classList.contains("gp-beatcell-input")) { /* focus déjà géré */ } }
+  } catch (_err) {}
+}, true);
 function lycSetMode(_0xc072cc) {
   var _0x2a5cda = _0x4bc6f9;
   var _0x5c5fc0 = curSet ? songs.find(function (_0x4535c7) {
@@ -18550,7 +18582,7 @@ $('grille').value=S.text; fillSongs(); renderStyles(); syncCtl(); rebuild();
 <!-- Marqueur de version — mis à jour à chaque livraison -->
 <div style="position:fixed;bottom:2px;right:6px;font-size:9px;color:var(--tx3);
             opacity:.5;z-index:10;font-family:var(--font-mono);pointer-events:none">
-  v2.191.89 · 10/12/2026<span id="license-watermark"></span>
+  v2.191.90 · 10/12/2026<span id="license-watermark"></span>
 </div>
 <script>
   if(typeof LICENSED_TO === 'string' && LICENSED_TO.trim()){
