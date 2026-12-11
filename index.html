@@ -1594,7 +1594,7 @@ html body.touch-ui:not([data-page="scene"]) #pages{padding-bottom:24px!important
       <rect x="22" y="43" width="96" height="17" rx="8.5" fill="#6BA5F2"></rect>
       <rect x="26" y="70" width="72" height="12" rx="6" fill="#4A5468"></rect>
       <rect x="26" y="90" width="44" height="12" rx="6" fill="#3A4354"></rect>
-    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.87</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
+    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.88</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
 </div>
 
 <div id="pages">
@@ -6941,6 +6941,17 @@ function gpExportPlaybackLog() {
   URL.revokeObjectURL(_0xurl);
 }
 var gpDraftGrid = null;
+/* grille neuve : enregistrement automatique des accords saisis (rien ne se perd si on quitte sans confirmer) */
+function _gpAutoSave() {
+  try {
+    if (gpMode !== "edit" || !window._gpAutoId || gpDraftGrid === null) return;
+    var _s = songs.find(function (x) { return x.id === window._gpAutoId; });
+    if (_s && _s.grid !== gpDraftGrid) { _s.grid = gpDraftGrid; dbSave(); }
+  } catch (_e) {}
+}
+setInterval(_gpAutoSave, 600);
+document.addEventListener("visibilitychange", _gpAutoSave);
+window.addEventListener("pagehide", _gpAutoSave);
 var gpUndoStack = [];
 var GP_UNDO_MAX = 5;
 function gpSetMode(_0x3b92e5) {
@@ -6968,7 +6979,8 @@ function gpSetMode(_0x3b92e5) {
     gpPlayMeasureIdx = 0;
     if (_0x3b92e5 === "edit") {
       gpDraftGrid = _0x15be44.grid || "";
-    }
+      window._gpAutoId = (gpDraftGrid.trim() === "") ? _0x15be44.id : null;
+    } else { window._gpAutoId = null; }
     renderGridPaper(_0x15be44, document.getElementById("notation").value);
     gpUpdateModeButtons();
   }
@@ -18516,7 +18528,7 @@ $('grille').value=S.text; fillSongs(); renderStyles(); syncCtl(); rebuild();
 <!-- Marqueur de version — mis à jour à chaque livraison -->
 <div style="position:fixed;bottom:2px;right:6px;font-size:9px;color:var(--tx3);
             opacity:.5;z-index:10;font-family:var(--font-mono);pointer-events:none">
-  v2.191.87 · 10/12/2026<span id="license-watermark"></span>
+  v2.191.88 · 10/12/2026<span id="license-watermark"></span>
 </div>
 <script>
   if(typeof LICENSED_TO === 'string' && LICENSED_TO.trim()){
