@@ -1533,6 +1533,7 @@ body.scene-dark #osmd-render-target svg{filter:invert(.9) hue-rotate(180deg)}
 #cn-ascii{display:none;font-size:10.5px;min-height:150px;white-space:pre;overflow:auto;width:100%}
 /* v2.191.68 : Réglages en menu d'icônes (les anciennes lignes restent dans le DOM, masquées, pour leurs fonctions) */
 #page-cfg .cfg-old{display:none!important}
+body.nm-hide .pg{visibility:hidden}
 #page-tools .tl-sec{display:none}
 #page-tools[data-tool="tuner"] #tool-tuner,#page-tools[data-tool="chorus"] #tool-chorus,#page-tools[data-tool="concert"] #tool-concert{display:block}
 #page-tools[data-tool="tuner"] #tools-tiles,#page-tools[data-tool="chorus"] #tools-tiles,#page-tools[data-tool="concert"] #tools-tiles{display:none}
@@ -1593,7 +1594,7 @@ html body.touch-ui:not([data-page="scene"]) #pages{padding-bottom:24px!important
       <rect x="22" y="43" width="96" height="17" rx="8.5" fill="#6BA5F2"></rect>
       <rect x="26" y="70" width="72" height="12" rx="6" fill="#4A5468"></rect>
       <rect x="26" y="90" width="44" height="12" rx="6" fill="#3A4354"></rect>
-    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.86</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
+    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.87</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
 </div>
 
 <div id="pages">
@@ -9354,6 +9355,7 @@ function mvrPageActions(_pg) {
 function mvrNavClose() {
   var _m = document.getElementById("nav-menu"); if (!_m) return;
   mvrSub("");
+  document.body.classList.remove("nm-hide");
   _m.classList.remove("open", "in-sheet");
   var _sh = document.getElementById("tab-sheet"); if (_sh) _sh.classList.remove("nm-open");
   var _sp = document.getElementById("sc-pop"); if (_sp && _sp.parentNode === _m) { _sp.classList.remove("inline", "open"); document.body.appendChild(_sp); }
@@ -9382,6 +9384,7 @@ function mvrNavOpen() {
     }
     try { var _tb = document.getElementById("topbar"); if (_tb) _m.style.top = Math.round(_tb.getBoundingClientRect().bottom + 6) + "px"; } catch (_e) {}
     _m.classList.add("open");
+    document.body.classList.add("nm-hide");
     return;
   }
   var _mode = ""; try { _mode = ppMode(); } catch (_e) {}
@@ -18513,7 +18516,7 @@ $('grille').value=S.text; fillSongs(); renderStyles(); syncCtl(); rebuild();
 <!-- Marqueur de version — mis à jour à chaque livraison -->
 <div style="position:fixed;bottom:2px;right:6px;font-size:9px;color:var(--tx3);
             opacity:.5;z-index:10;font-family:var(--font-mono);pointer-events:none">
-  v2.191.86 · 10/12/2026<span id="license-watermark"></span>
+  v2.191.87 · 10/12/2026<span id="license-watermark"></span>
 </div>
 <script>
   if(typeof LICENSED_TO === 'string' && LICENSED_TO.trim()){
