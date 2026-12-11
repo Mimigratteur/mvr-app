@@ -1593,7 +1593,7 @@ html body.touch-ui:not([data-page="scene"]) #pages{padding-bottom:24px!important
       <rect x="22" y="43" width="96" height="17" rx="8.5" fill="#6BA5F2"></rect>
       <rect x="26" y="70" width="72" height="12" rx="6" fill="#4A5468"></rect>
       <rect x="26" y="90" width="44" height="12" rx="6" fill="#3A4354"></rect>
-    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.84</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
+    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.85</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
 </div>
 
 <div id="pages">
@@ -2337,7 +2337,7 @@ Am | F | C | G"></textarea>
 </div><!-- /pages -->
 
 <!-- ══ MODAL MORCEAU ══ -->
-<div class="modal-bg" id="song-modal" onclick="closeModal(&#39;song-modal&#39;,event)">
+<div class="modal-bg" id="song-modal" onclick="if(event.target===this)mvrCancelModal(&#39;song-modal&#39;)">
 <div class="modal">
   <h2 id="song-modal-title">Morceau</h2>
   <div class="mrow"><label>Titre *</label>
@@ -2479,7 +2479,7 @@ J&#39;ai voulu planter un oranger">    </textarea>
 
   <div class="row" style="margin-top:12px">
     <button class="btn-g" onclick="saveSong()">Enregistrer</button>
-    <button onclick="hideModal(&#39;song-modal&#39;)">Annuler</button>
+    <button onclick="mvrCancelModal(&#39;song-modal&#39;)">Annuler</button>
     <button id="sm-export-pdf" style="display:none" onclick="openExport('song',editingSong)">📤 Exporter…</button>
     <button class="btn-r" id="sm-del" style="display:none" onclick="deleteSong()">Supprimer</button>
   </div>
@@ -2689,7 +2689,7 @@ J&#39;ai voulu planter un oranger">    </textarea>
      Titre + collage optionnel d'une grille toute faite ("Am | F | C | G"),
      pour ne pas être obligé de cliquer "+ ligne"/"+ mesure" à répétition
      quand on a déjà le texte sous la main (copié d'ailleurs, ou tapé). -->
-<div class="modal-bg" id="new-grid-modal" onclick="closeModal(&#39;new-grid-modal&#39;,event)">
+<div class="modal-bg" id="new-grid-modal" onclick="if(event.target===this)mvrCancelModal(&#39;new-grid-modal&#39;)">
 <div class="modal">
   <h2>Nouvelle grille</h2>
   <div class="mrow"><label>Titre *</label>
@@ -2701,7 +2701,7 @@ J&#39;ai voulu planter un oranger">    </textarea>
 Am | F | C | G"></textarea>
   <div class="row" style="margin-top:12px">
     <button class="btn-g" onclick="_confirmNewGrid()">✓ Créer</button>
-    <button onclick="hideModal(&#39;new-grid-modal&#39;)">Annuler</button>
+    <button onclick="mvrCancelModal(&#39;new-grid-modal&#39;)">Annuler</button>
   </div>
 </div></div>
 
@@ -4011,6 +4011,10 @@ function hideModal(_0x250cb5) {
   var _0x51e4d2 = _0x552966;
   var _0x51f7e2 = _0x4bc6f9;
   document.getElementById(_0x250cb5).classList.remove("on");
+}
+function mvrCancelModal(_id) {
+  hideModal(_id);
+  if (window._mvrMenuRet === _id) { window._mvrMenuRet = null; try { mvrNavOpen(); } catch (_e) {} }
 }
 function closeModal(_0x5ab6de, _0x26f45b) {
   var _0xad7d44 = _0x552966;
@@ -5529,6 +5533,7 @@ function _confirmNewGrid() {
     return;
   }
   var _0x1afd91 = document.getElementById("ngm-paste").value;
+  window._mvrMenuRet = null;
   hideModal("new-grid-modal");
   var _0x12bb81 = {
     id: uid(),
@@ -9429,7 +9434,7 @@ function mvrNavMenu() {
   (function () {
     var _imp = _g.querySelector('[data-p="pdf"]'); if (!_imp) return;
     var _ic = function (_d) { return '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + _d + "</svg>"; };
-    var _mk = function (_lab, _path, _fn) { var _x = document.createElement("button"); _x.setAttribute("data-x", _lab); _x.innerHTML = _ic(_path) + "<span>" + _lab + "</span>"; _x.onclick = function (_e) { _e.stopPropagation(); mvrNavClose(); _fn(); }; return _x; };
+    var _mk = function (_lab, _path, _fn) { var _x = document.createElement("button"); _x.setAttribute("data-x", _lab); _x.innerHTML = _ic(_path) + "<span>" + _lab + "</span>"; _x.onclick = function (_e) { _e.stopPropagation(); mvrNavClose(); window._mvrMenuRet = (_lab === "Nouveau") ? "song-modal" : (_lab === "Grille rapide") ? "new-grid-modal" : null; _fn(); }; return _x; };
     var _a = _mk("Nouveau", '<path d="M12 5v14M5 12h14"/>', function () { openSongModal(); });
     var _b2 = _mk("Grille rapide", '<rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M3.5 9.5h17M3.5 15h17M9.5 3.5v17M15 3.5v17"/>', function () { newGridSong(); });
     _g.insertBefore(_a, _imp.nextSibling); _g.insertBefore(_b2, _a.nextSibling);
@@ -18505,7 +18510,7 @@ $('grille').value=S.text; fillSongs(); renderStyles(); syncCtl(); rebuild();
 <!-- Marqueur de version — mis à jour à chaque livraison -->
 <div style="position:fixed;bottom:2px;right:6px;font-size:9px;color:var(--tx3);
             opacity:.5;z-index:10;font-family:var(--font-mono);pointer-events:none">
-  v2.191.84 · 10/12/2026<span id="license-watermark"></span>
+  v2.191.85 · 10/12/2026<span id="license-watermark"></span>
 </div>
 <script>
   if(typeof LICENSED_TO === 'string' && LICENSED_TO.trim()){
