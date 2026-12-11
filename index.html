@@ -1593,7 +1593,7 @@ html body.touch-ui:not([data-page="scene"]) #pages{padding-bottom:24px!important
       <rect x="22" y="43" width="96" height="17" rx="8.5" fill="#6BA5F2"></rect>
       <rect x="26" y="70" width="72" height="12" rx="6" fill="#4A5468"></rect>
       <rect x="26" y="90" width="44" height="12" rx="6" fill="#3A4354"></rect>
-    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.85</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
+    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.86</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
 </div>
 
 <div id="pages">
@@ -9434,7 +9434,7 @@ function mvrNavMenu() {
   (function () {
     var _imp = _g.querySelector('[data-p="pdf"]'); if (!_imp) return;
     var _ic = function (_d) { return '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + _d + "</svg>"; };
-    var _mk = function (_lab, _path, _fn) { var _x = document.createElement("button"); _x.setAttribute("data-x", _lab); _x.innerHTML = _ic(_path) + "<span>" + _lab + "</span>"; _x.onclick = function (_e) { _e.stopPropagation(); mvrNavClose(); window._mvrMenuRet = (_lab === "Nouveau") ? "song-modal" : (_lab === "Grille rapide") ? "new-grid-modal" : null; _fn(); }; return _x; };
+    var _mk = function (_lab, _path, _fn) { var _x = document.createElement("button"); _x.setAttribute("data-x", _lab); _x.innerHTML = _ic(_path) + "<span>" + _lab + "</span>"; _x.onclick = function (_e) { _e.stopPropagation(); mvrNavClose(); window._mvrMenuRet = (_lab === "Nouveau") ? "song-modal" : (_lab === "Grille rapide") ? "new-grid-modal" : (_lab === "Exporter") ? "export-dialog" : null; _fn(); }; return _x; };
     var _a = _mk("Nouveau", '<path d="M12 5v14M5 12h14"/>', function () { openSongModal(); });
     var _b2 = _mk("Grille rapide", '<rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M3.5 9.5h17M3.5 15h17M9.5 3.5v17M15 3.5v17"/>', function () { newGridSong(); });
     _g.insertBefore(_a, _imp.nextSibling); _g.insertBefore(_b2, _a.nextSibling);
@@ -17204,10 +17204,13 @@ function exportDialog() {
   _ov.appendChild(_p); document.body.appendChild(_ov);
   _p.querySelector("#exp-set").onfocus = function () { _p.querySelector('input[value="set"]').checked = true; };
   _p.querySelector("#exp-song").onfocus = function () { _p.querySelector('input[value="song"]').checked = true; };
-  _p.querySelector("#exp-cancel").onclick = function () { _ov.remove(); };
+  var _expCancel = function () { _ov.remove(); if (window._mvrMenuRet === "export-dialog") { window._mvrMenuRet = null; try { mvrNavOpen(); } catch (_e) {} } };
+  _p.querySelector("#exp-cancel").onclick = _expCancel;
+  _ov.onclick = function (_e) { if (_e.target === _ov) _expCancel(); };
   _p.querySelector("#exp-go").onclick = function () {
     var _scope = _p.querySelector('input[name="exp-scope"]:checked').value;
     var _id = _scope === "set" ? _p.querySelector("#exp-set").value : _scope === "song" ? _p.querySelector("#exp-song").value : null;
+    window._mvrMenuRet = null;
     _ov.remove();
     exportPackage(_scope, _id);
   };
@@ -18510,7 +18513,7 @@ $('grille').value=S.text; fillSongs(); renderStyles(); syncCtl(); rebuild();
 <!-- Marqueur de version — mis à jour à chaque livraison -->
 <div style="position:fixed;bottom:2px;right:6px;font-size:9px;color:var(--tx3);
             opacity:.5;z-index:10;font-family:var(--font-mono);pointer-events:none">
-  v2.191.85 · 10/12/2026<span id="license-watermark"></span>
+  v2.191.86 · 10/12/2026<span id="license-watermark"></span>
 </div>
 <script>
   if(typeof LICENSED_TO === 'string' && LICENSED_TO.trim()){
