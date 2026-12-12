@@ -1613,7 +1613,7 @@ html body.touch-ui:not([data-page="scene"]) #pages{padding-bottom:24px!important
       <rect x="22" y="43" width="96" height="17" rx="8.5" fill="#6BA5F2"></rect>
       <rect x="26" y="70" width="72" height="12" rx="6" fill="#4A5468"></rect>
       <rect x="26" y="90" width="44" height="12" rx="6" fill="#3A4354"></rect>
-    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.94</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
+    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.95</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
 </div>
 
 <div id="pages">
@@ -1737,6 +1737,7 @@ html body.touch-ui:not([data-page="scene"]) #pages{padding-bottom:24px!important
       <div id="snav" style="flex:1;min-width:0"></div>
       <button class="grid-mode-only btn-sm" id="gp-mode-lecture-btn" onclick="gpSetMode(&#39;lecture&#39;)" style="flex-shrink:0" title="Lecture">👁</button>
       <button class="grid-mode-only btn-sm" id="gp-mode-edit-btn" onclick="gpSetMode(&#39;edit&#39;)" style="flex-shrink:0" title="Modifier">✎</button>
+      <button class="btn-sm grid-mode-only" id="gp-print-btn" onclick="mvrPrintSong()" style="flex-shrink:0" title="Imprimer / PDF">🖨</button>
       <button class="btn-sm" id="gp-back-tab-btn" onclick="mvrSetView('tab')" style="flex-shrink:0" title="Revenir à la tablature">🎸 Tab</button>
       <button class="gp-edit-only btn-sm" id="gp-undo-btn" onclick="gpUndo()" style="display:none;flex-shrink:0" title="Annuler">↩</button>
       <button class="grid-mode-only btn-sm pc-off" id="gp-precount-btn" onclick="togglePrecountBtn()" style="flex-shrink:0" title="Précompte d&#39;une mesure avant lecture — désactivé">⏱️</button>
@@ -18698,7 +18699,7 @@ $('grille').value=S.text; fillSongs(); renderStyles(); syncCtl(); rebuild();
 <!-- Marqueur de version — mis à jour à chaque livraison -->
 <div style="position:fixed;bottom:2px;right:6px;font-size:9px;color:var(--tx3);
             opacity:.5;z-index:10;font-family:var(--font-mono);pointer-events:none">
-  v2.191.94 · 10/12/2026<span id="license-watermark"></span>
+  v2.191.95 · 10/12/2026<span id="license-watermark"></span>
 </div>
 <script>
   if(typeof LICENSED_TO === 'string' && LICENSED_TO.trim()){
