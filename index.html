@@ -1440,6 +1440,8 @@ body.scene-dark .gp-measure-box.gp-measure-current{background:#27405F;border-col
 body.scene-dark .gp-beatcell-active{background:#5AA0FF!important;border-color:#5AA0FF!important;color:#0B0D12!important}
 body.scene-dark .gp-annotation-input{color:#E8ECF2}
 /* --- Mode Modifier de la grille : même look sombre que le reste de l'appli --- */
+#gp-back-tab-btn{display:none}
+body[data-vm="grid"] #gp-back-tab-btn{display:inline-flex;align-items:center;background:#2E5FA8;color:#fff;border:1px solid #5AA0FF;border-radius:10px;font-weight:600}
 body.scene-dark .gp-annotation-input{border-bottom:1.5px dashed #3E4757;font-size:14px}
 body.scene-dark .gp-annotation-input::placeholder{color:#6B7488}
 body.scene-dark .gp-annotation-input:focus{border-bottom-color:#5AA0FF}
@@ -1610,7 +1612,7 @@ html body.touch-ui:not([data-page="scene"]) #pages{padding-bottom:24px!important
       <rect x="22" y="43" width="96" height="17" rx="8.5" fill="#6BA5F2"></rect>
       <rect x="26" y="70" width="72" height="12" rx="6" fill="#4A5468"></rect>
       <rect x="26" y="90" width="44" height="12" rx="6" fill="#3A4354"></rect>
-    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.91</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
+    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.92</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
 </div>
 
 <div id="pages">
@@ -1734,6 +1736,7 @@ html body.touch-ui:not([data-page="scene"]) #pages{padding-bottom:24px!important
       <div id="snav" style="flex:1;min-width:0"></div>
       <button class="grid-mode-only btn-sm" id="gp-mode-lecture-btn" onclick="gpSetMode(&#39;lecture&#39;)" style="flex-shrink:0" title="Lecture">👁</button>
       <button class="grid-mode-only btn-sm" id="gp-mode-edit-btn" onclick="gpSetMode(&#39;edit&#39;)" style="flex-shrink:0" title="Modifier">✎</button>
+      <button class="btn-sm" id="gp-back-tab-btn" onclick="mvrSetView('tab')" style="flex-shrink:0" title="Revenir à la tablature">🎸 Tab</button>
       <button class="gp-edit-only btn-sm" id="gp-undo-btn" onclick="gpUndo()" style="display:none;flex-shrink:0" title="Annuler">↩</button>
       <button class="grid-mode-only btn-sm pc-off" id="gp-precount-btn" onclick="togglePrecountBtn()" style="flex-shrink:0" title="Précompte d&#39;une mesure avant lecture — désactivé">⏱️</button>
       <button class="cd-btn grid-mode-only btn-sm pc-off" onclick="toggleCountdown()" style="flex-shrink:0" title="Décompte d'une mesure avant lecture — désactivé">3·2·1</button>
@@ -5993,6 +5996,7 @@ function buildNav() {
   }
 }
 function renderScene() {
+  try { var _cs0 = mvrCurSong(); document.body.setAttribute("data-vm", _cs0 && _cs0.tabKey ? (_cs0.viewMode || "tab") : ""); } catch (_e) {}
   var _0xe44f4d = _0x552966;
   var _0x399757 = _0x4bc6f9;
   gpCloseMeasureActions();
@@ -9449,8 +9453,10 @@ function mvrNavOpen() {
   var _xb = document.createElement("button"); _xb.setAttribute("data-s", "export");
   _xb.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg><span>Exporter</span>';
   _xb.onclick = function (_e) { _e.stopPropagation(); mvrNavClose(); exportDialog(); };
-  _hb.appendChild(_xb);
+  var _vs0 = mvrCurSong(); var _ov = _m.querySelector(".nm-vue"); if (_ov) _ov.remove();
+  if (_vs0 && _vs0.tabKey) { var _vw = document.createElement("div"); _vw.className = "nm-vue"; _vw.innerHTML = '<div style="font-size:11px;letter-spacing:.08em;color:#7B8496;margin:10px 4px 6px">VUE</div>'; _vw.appendChild(mvrViewChips()); _hb.__vue = _vw; }
   var _g0 = _m.querySelector(".nm-grid"); if (_g0 && _hb.children.length) _g0.parentNode.insertBefore(_hb, _g0.nextSibling);
+  if (_hb.__vue) _hb.parentNode.insertBefore(_hb.__vue, _hb.nextSibling);
   _m.classList.add("open");
 }
 function mvrNavMenu() {
@@ -18598,7 +18604,7 @@ $('grille').value=S.text; fillSongs(); renderStyles(); syncCtl(); rebuild();
 <!-- Marqueur de version — mis à jour à chaque livraison -->
 <div style="position:fixed;bottom:2px;right:6px;font-size:9px;color:var(--tx3);
             opacity:.5;z-index:10;font-family:var(--font-mono);pointer-events:none">
-  v2.191.91 · 10/12/2026<span id="license-watermark"></span>
+  v2.191.92 · 10/12/2026<span id="license-watermark"></span>
 </div>
 <script>
   if(typeof LICENSED_TO === 'string' && LICENSED_TO.trim()){
