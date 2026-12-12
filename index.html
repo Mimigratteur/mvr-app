@@ -1613,7 +1613,7 @@ html body.touch-ui:not([data-page="scene"]) #pages{padding-bottom:24px!important
       <rect x="22" y="43" width="96" height="17" rx="8.5" fill="#6BA5F2"></rect>
       <rect x="26" y="70" width="72" height="12" rx="6" fill="#4A5468"></rect>
       <rect x="26" y="90" width="44" height="12" rx="6" fill="#3A4354"></rect>
-    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.93</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
+    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.94</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
 </div>
 
 <div id="pages">
@@ -4623,6 +4623,87 @@ function _exEnsureModal() {
     "<div class=\"row\" style=\"margin-top:12px\"><button class=\"btn-g\" onclick=\"runExport()\">Exporter</button>" +
     "<button onclick=\"hideModal('ex-modal')\">Fermer</button></div></div>";
   document.body.appendChild(d);
+}
+
+/* ── Imprimer / PDF : grille, partition (images) ou tablature Guitar Pro ── */
+function _mvrPdfFit(_doc, _dataUrl, _w, _h, _first) {
+  var _pw = 210, _ph = 297, _m = 8, _r = Math.min((_pw - 2 * _m) / _w, (_ph - 2 * _m) / _h);
+  if (!_first) _doc.addPage();
+  var _fmt = /^data:image\/png/i.test(_dataUrl) ? "PNG" : "JPEG";
+  _doc.addImage(_dataUrl, _fmt, (_pw - _w * _r) / 2, _m, _w * _r, _h * _r);
+}
+async function _mvrPrintImages(_sg, _J) {
+  var _doc = new _J({ orientation: "portrait", unit: "mm", format: "a4" }), _n = 0;
+  for (var _i = 0; _i < (_sg.imgPageCount || 0); _i++) {
+    var _u = await imgDbGet(_sg.imgKeyPrefix + "_" + _i); if (!_u) continue;
+    var _im = await new Promise(function (_ok, _ko) { var _x = new Image(); _x.onload = function () { _ok(_x); }; _x.onerror = _ko; _x.src = _u; });
+    _mvrPdfFit(_doc, _u, _im.naturalWidth, _im.naturalHeight, _n === 0); _n++;
+  }
+  if (!_n) throw new Error("aucune page trouvée");
+  return _doc;
+}
+async function _mvrPrintTab(_sg, _J) {
+  var _at = await _ensureAlphaTab();
+  var _b64 = await imgDbGet(_sg.tabKey); if (!_b64) throw new Error("fichier introuvable");
+  var _bytes = _base64ToBytes(_b64);
+  var _div = document.createElement("div");
+  _div.style.cssText = "position:fixed;left:-20000px;top:0;width:1000px;background:#fff";
+  document.body.appendChild(_div);
+  try {
+    var _st = new _at.Settings();
+    _st.core.engine = "html5"; _st.core.useWorkers = false; _st.core.enableLazyLoading = false; _st.core.fontDirectory = "https://cdn.jsdelivr.net/npm/@coderline/alphatab@1.8.4/dist/font/";
+    _st.display.scale = 0.9; _st.display.barsPerRow = -1;
+    var _nota = (tabDisplayPrefs().nota || "tabscore");
+    _st.display.staveProfile = _nota === "score" ? _at.StaveProfile.Score : (_nota === "tab" ? _at.StaveProfile.Tab : _at.StaveProfile.ScoreTab);
+    try { _st.display.padding = [10, 10]; } catch (_e) {}
+    var _api = new _at.AlphaTabApi(_div, _st);
+    var _done = new Promise(function (_ok, _ko) { _api.renderFinished.on(function () { _ok(); }); _api.error && _api.error.on && _api.error.on(function (_e) { _ko(_e); }); setTimeout(function () { _ko(new Error("délai dépassé")); }, 60000); });
+    try { if (_nota === "tab") { var _l = _at.model.Color; } } catch (_e) {}
+    _api.load(_bytes);
+    await _done; await new Promise(function (_r) { setTimeout(_r, 400); });
+    var _cv = Array.prototype.slice.call(_div.querySelectorAll("canvas")).filter(function (_c) { return _c.width > 10 && _c.height > 10; });
+    _cv.sort(function (_a, _b) { return (parseFloat(_a.style.top) || 0) - (parseFloat(_b.style.top) || 0); });
+    if (!_cv.length) throw new Error("rendu vide " + Array.prototype.map.call(_div.querySelectorAll("*"), function (e) { return e.tagName; }).slice(0, 12).join(",") + " eng=" + _st.core.engine.replace(/</g, "‹"));
+    var _doc = new _J({ orientation: "portrait", unit: "mm", format: "a4" });
+    var _m = 8, _W = 210 - 2 * _m, _H = 297 - 2 * _m, _y = 0, _fp = true;
+    _cv.forEach(function (_c) {
+      var _cw = parseFloat(_c.style.width) || _c.width, _ch = parseFloat(_c.style.height) || _c.height;
+      var _w2 = document.createElement("canvas"); _w2.width = _c.width; _w2.height = _c.height;
+      var _x = _w2.getContext("2d"); _x.fillStyle = "#fff"; _x.fillRect(0, 0, _w2.width, _w2.height); _x.drawImage(_c, 0, 0);
+      var _mmW = Math.min(_W, _cw / 1000 * _W), _mmH = _ch * (_mmW / _cw);
+      if (_mmH > _H) { _mmH = _H; _mmW = _cw * (_mmH / _ch); }
+      if (_fp) { _fp = false; } else if (_y + _mmH > _H) { _doc.addPage(); _y = 0; }
+      _doc.addImage(_w2.toDataURL("image/jpeg", 0.92), "JPEG", _m, _m + _y, _mmW, _mmH);
+      _y += _mmH + 1;
+    });
+    try { _api.destroy(); } catch (_e) {}
+    return _doc;
+  } finally { _div.remove(); }
+}
+async function mvrPrintSong(_id) {
+  try { mvrNavClose(); } catch (_e) {}
+  var _sg = _id ? songs.find(function (_x) { return _x.id === _id; }) : mvrCurSong();
+  if (!_sg) { showAlert("Aucun morceau à imprimer."); return; }
+  var _vm = _sg.viewMode || "";
+  var _isTab = _sg.tabKey && _vm !== "grid" && _vm !== "lyrics";
+  var _isImg = !_sg.tabKey && _sg.imgPageCount && _sg.imgKeyPrefix;
+  if (!_isTab && !_isImg) {
+    openExport("song", _sg.id);
+    try { document.getElementById("ex-fmt").value = "pdf"; } catch (_e) {}
+    return;
+  }
+  var _bar = document.getElementById("print-busy");
+  if (!_bar) { _bar = document.createElement("div"); _bar.id = "print-busy"; _bar.style.cssText = "position:fixed;left:50%;top:90px;transform:translateX(-50%);z-index:200;background:#2E3645;color:#fff;border:1px solid #5AA0FF;border-radius:12px;padding:10px 16px;font-size:14px"; document.body.appendChild(_bar); }
+  _bar.textContent = "⏳ Création du PDF…"; _bar.style.display = "block";
+  try {
+    var _J = await _ensureJsPdf();
+    var _doc = _isTab ? await _mvrPrintTab(_sg, _J) : await _mvrPrintImages(_sg, _J);
+    var _nm = _exSlug(_sg.name || "morceau");
+    _doc.save(_nm + ".pdf");
+    _bar.textContent = "✓ PDF créé : " + _nm + ".pdf"; setTimeout(function () { _bar.style.display = "none"; }, 3500);
+  } catch (_e) {
+    _bar.textContent = "❌ PDF impossible : " + (_e && _e.message || _e); setTimeout(function () { _bar.style.display = "none"; }, 6000);
+  }
 }
 function openExport(kind, id) {
   _exEnsureModal();
@@ -9462,6 +9543,10 @@ function mvrNavOpen() {
   var _xb = document.createElement("button"); _xb.setAttribute("data-s", "export");
   _xb.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg><span>Exporter</span>';
   _xb.onclick = function (_e) { _e.stopPropagation(); mvrNavClose(); exportDialog(); };
+  var _pb = document.createElement("button"); _pb.setAttribute("data-s", "print");
+  _pb.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 9V3h10v6"/><rect x="4" y="9" width="16" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg><span>Imprimer PDF</span>';
+  _pb.onclick = function (_e) { _e.stopPropagation(); mvrPrintSong(); };
+  _hb.appendChild(_pb);
   var _vs0 = mvrCurSong(); var _ov = _m.querySelector(".nm-vue"); if (_ov) _ov.remove();
   if (_vs0 && _vs0.tabKey) { var _vw = document.createElement("div"); _vw.className = "nm-vue"; _vw.innerHTML = '<div style="font-size:11px;letter-spacing:.08em;color:#7B8496;margin:10px 4px 6px">VUE</div>'; _vw.appendChild(mvrViewChips()); _hb.__vue = _vw; }
   var _g0 = _m.querySelector(".nm-grid"); if (_g0 && _hb.children.length) _g0.parentNode.insertBefore(_hb, _g0.nextSibling);
@@ -18613,7 +18698,7 @@ $('grille').value=S.text; fillSongs(); renderStyles(); syncCtl(); rebuild();
 <!-- Marqueur de version — mis à jour à chaque livraison -->
 <div style="position:fixed;bottom:2px;right:6px;font-size:9px;color:var(--tx3);
             opacity:.5;z-index:10;font-family:var(--font-mono);pointer-events:none">
-  v2.191.93 · 10/12/2026<span id="license-watermark"></span>
+  v2.191.94 · 10/12/2026<span id="license-watermark"></span>
 </div>
 <script>
   if(typeof LICENSED_TO === 'string' && LICENSED_TO.trim()){
