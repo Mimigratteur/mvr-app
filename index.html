@@ -1226,6 +1226,11 @@ body.touch-ui[data-back="1"]:not([data-page="scene"]) #topbar h1{cursor:pointer}
 body.touch-ui #nav-menu .nm-hub button{height:72px}
 body:not([data-nmsub]) #tab-sheet.nm-open > .sh-pop,body:not([data-nmsub]) #nav-menu #sc-pop .nm-sec:not([data-nm="Lecture"]){display:none!important}
 body[data-nmsub] #tab-sheet.nm-open > #tab-sheet-main,body[data-nmsub] #tab-sheet.nm-open > #tab-sheet-more,body[data-nmsub] #tab-sheet.nm-open > .sh-pop:not(.sub-on),body[data-nmsub] #nav-menu #sc-pop .nm-sec:not(.sub-on){display:none!important}
+/* v2.191.99b : un sous-menu ouvert (Affichage, Métronome, Piste) n'affiche que lui */
+body[data-nmsub] #nav-menu .nm-grid,body[data-nmsub] #nav-menu .nm-vue{display:none!important}
+.nm-subback{display:none}
+.nm-subback::after{content:none!important}
+body[data-nmsub] .sub-on > .nm-subback{display:flex!important;align-items:center;gap:6px;width:100%;grid-column:1/-1;height:44px;margin:0 0 6px;padding:0 4px;background:transparent;border:none;color:#6BA5F2;font-size:16px;font-weight:600}
 body.touch-ui #page-scene .cd-btn.bar-cd,body.touch-ui .bar-cd{display:flex!important;align-items:center;justify-content:center;width:48px!important;min-width:48px!important;height:48px!important;padding:0!important;border-radius:50%!important;font-size:13px!important;font-weight:800;letter-spacing:0;color:#C9D1DE!important;background:rgba(255,255,255,.07)!important;border:1px solid rgba(255,255,255,.14)!important;flex:0 0 48px}
 body.touch-ui .bar-cd.pc-on{background:rgba(107,165,242,.2)!important;border-color:#6BA5F2!important;color:#6BA5F2!important}
 body.touch-ui .bar-cd.pc-off{opacity:1}
@@ -1613,7 +1618,7 @@ html body.touch-ui:not([data-page="scene"]) #pages{padding-bottom:24px!important
       <rect x="22" y="43" width="96" height="17" rx="8.5" fill="#6BA5F2"></rect>
       <rect x="26" y="70" width="72" height="12" rx="6" fill="#4A5468"></rect>
       <rect x="26" y="90" width="44" height="12" rx="6" fill="#3A4354"></rect>
-    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.99</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
+    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.100</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
 </div>
 
 <div id="pages">
@@ -9513,6 +9518,11 @@ function mvrSub(_n) {
   if (_n) document.body.setAttribute("data-nmsub", _n); else document.body.removeAttribute("data-nmsub");
   document.querySelectorAll("#tab-sheet > .sh-pop, #sc-pop .nm-sec").forEach(function (_e) { _e.classList.toggle("sub-on", !!_n && _e.getAttribute("data-nm") === _n); });
   document.querySelectorAll("#nav-menu .nm-hub button").forEach(function (_b) { _b.classList.toggle("on", _b.getAttribute("data-s") === _n); });
+  if (_n) document.querySelectorAll("#tab-sheet > .sh-pop.sub-on, #sc-pop .nm-sec.sub-on").forEach(function (_e) {
+    if (_e.querySelector(":scope > .nm-subback")) return;
+    var _bk = document.createElement("button"); _bk.className = "nm-subback"; _bk.textContent = "‹ Menu";
+    _bk.onclick = function (_ev) { _ev.stopPropagation(); mvrSub(""); }; _e.insertBefore(_bk, _e.firstChild);
+  });
 }
 /* v2.191.60 : le menu du logo existe sur tous les écrans, avec les actions propres à chaque écran */
 function mvrPageActions(_pg) {
@@ -18752,7 +18762,7 @@ $('grille').value=S.text; fillSongs(); renderStyles(); syncCtl(); rebuild();
 <!-- Marqueur de version — mis à jour à chaque livraison -->
 <div style="position:fixed;bottom:2px;right:6px;font-size:9px;color:var(--tx3);
             opacity:.5;z-index:10;font-family:var(--font-mono);pointer-events:none">
-  v2.191.99 · 10/12/2026<span id="license-watermark"></span>
+  v2.191.100 · 10/12/2026<span id="license-watermark"></span>
 </div>
 <script>
   if(typeof LICENSED_TO === 'string' && LICENSED_TO.trim()){
