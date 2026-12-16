@@ -1629,7 +1629,7 @@ html body.touch-ui:not([data-page="scene"]) #pages{padding-bottom:24px!important
       <rect x="22" y="43" width="96" height="17" rx="8.5" fill="#6BA5F2"></rect>
       <rect x="26" y="70" width="72" height="12" rx="6" fill="#4A5468"></rect>
       <rect x="26" y="90" width="44" height="12" rx="6" fill="#3A4354"></rect>
-    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.103</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
+    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.104</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
 </div>
 
 <div id="pages">
@@ -17856,16 +17856,21 @@ function clearAll() {
 document.addEventListener("keydown", function (_0x2e422b) {
   var _0x470253 = _0x552966;
   var _0x16d851 = _0x4bc6f9;
-  if (_0x2e422b.target.tagName === "TEXTAREA" || _0x2e422b.target.tagName === "INPUT") {
+  if (_0x2e422b.target.tagName === "TEXTAREA" || _0x2e422b.target.tagName === "INPUT" || _0x2e422b.target.tagName === "SELECT" || _0x2e422b.target.isContentEditable) {
     return;
   }
   if (_0x2e422b.code === "Space") {
+    /* v2.191.104 : barre d'espace = lecture / stop comme YouTube, quel que soit le mode (tablature, grille, partition, image, défilement) */
     _0x2e422b.preventDefault();
+    if (_0x2e422b.repeat || _0x2e422b.ctrlKey || _0x2e422b.altKey || _0x2e422b.metaKey) return;
+    try { if (_0x2e422b.target.tagName === "BUTTON") _0x2e422b.target.blur(); } catch (_e) {}
     if (document.getElementById("page-scene").classList.contains("on")) {
-      togglePlay();
+      try { if (document.querySelector(".modal-bg.on, #nav-menu.open")) return; } catch (_e) {}
+      ppToggle();
     } else if (prefs.pedal) {
       togglePlay();
     }
+    return;
   }
   if (_0x2e422b.key === "t" || _0x2e422b.key === "T") {
     tapTempo();
@@ -18773,7 +18778,7 @@ $('grille').value=S.text; fillSongs(); renderStyles(); syncCtl(); rebuild();
 <!-- Marqueur de version — mis à jour à chaque livraison -->
 <div style="position:fixed;bottom:2px;right:6px;font-size:9px;color:var(--tx3);
             opacity:.5;z-index:10;font-family:var(--font-mono);pointer-events:none">
-  v2.191.103 · 10/12/2026<span id="license-watermark"></span>
+  v2.191.104 · 10/12/2026<span id="license-watermark"></span>
 </div>
 <script>
   if(typeof LICENSED_TO === 'string' && LICENSED_TO.trim()){
