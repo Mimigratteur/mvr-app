@@ -1629,7 +1629,7 @@ html body.touch-ui:not([data-page="scene"]) #pages{padding-bottom:24px!important
       <rect x="22" y="43" width="96" height="17" rx="8.5" fill="#6BA5F2"></rect>
       <rect x="26" y="70" width="72" height="12" rx="6" fill="#4A5468"></rect>
       <rect x="26" y="90" width="44" height="12" rx="6" fill="#3A4354"></rect>
-    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.107</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
+    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.108</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
 </div>
 
 <div id="pages">
@@ -9924,7 +9924,7 @@ function tabBuildTrackBar(_score, _song, _at) {
   _cd.onclick = toggleCountdown;
   var _lab = document.createElement("span");
   _lab.textContent = "Instrument :";
-  var _sel = document.createElement("select");
+  var _sel = document.createElement("select"); _sel.className = "tab-track-sel";
   _sel.style.cssText = "background:#2E3645;color:#E8ECF2;border:1px solid #4A5468;border-radius:8px;padding:6px 10px;font-size:14px;max-width:70%";
   _score.tracks.forEach(function (_t, _i) {
     var _o = document.createElement("option");
@@ -10053,6 +10053,27 @@ async function renderSceneTab(_0x1905ab) {
       var _0x27b671 = _0x1574f3;
       console.warn("alphaTab error", _0x28b80c);
       var _0x4bcurSongForErr = curSet && curSet.songIds ? curSet.songIds[curIdx] : null;
+      /* v2.191.108 : si la piste affichée ne peut pas être rendue (ex. voix / synthés d'un gros fichier), on essaie la suivante */
+      try {
+        if (tabApi && tabApi.score && tabScoreRef === tabApi.score && tabSongRef && tabSongRef.id === _0x1905ab.id) {
+          var _sc2 = tabApi.score, _cur = tabApi.tracks && tabApi.tracks[0] ? tabApi.tracks[0].index : 0;
+          tabApi._tried = tabApi._tried || {}; tabApi._tried[_cur] = true;
+          var _nx = -1, _pass, _k;
+          for (_pass = 0; _pass < 2 && _nx < 0; _pass++) {
+            for (_k = 0; _k < _sc2.tracks.length; _k++) {
+              if (tabApi._tried[_k]) continue;
+              if (_pass === 0 && !tabTrackIsFretted(_sc2.tracks[_k])) continue;
+              _nx = _k; break;
+            }
+          }
+          if (_nx >= 0) {
+            tabApi._tried[_nx] = tabApi._tried[_nx] || false;
+            var _sel2 = document.querySelector("#tab-track-sel, .tab-track-sel"); if (_sel2) _sel2.value = _nx;
+            tabSelectTrack(_nx, _sc2, tabSongRef, tabAtRef);
+            return;
+          }
+        }
+      } catch (_e3) {}
       if (_0x4bcurSongForErr === _0x1905ab.id) {
         var _0xerrMsg = (_0x28b80c && (_0x28b80c.message || _0x28b80c.toString())) || "erreur inconnue";
         _0x186bb2.innerHTML = "<div class=\"img-loading\" style=\"padding-top:80px;color:#888\"><div style=\"font-size:34px;margin-bottom:14px\">⚠️</div><div style=\"color:#333;font-size:15px;margin-bottom:8px\">Impossible d'afficher cette partition</div><div style=\"max-width:320px;margin:0 auto;line-height:1.5;font-size:12px;color:#999\">" + _0xerrMsg + "</div></div>";
@@ -18803,7 +18824,7 @@ $('grille').value=S.text; fillSongs(); renderStyles(); syncCtl(); rebuild();
 <!-- Marqueur de version — mis à jour à chaque livraison -->
 <div style="position:fixed;bottom:2px;right:6px;font-size:9px;color:var(--tx3);
             opacity:.5;z-index:10;font-family:var(--font-mono);pointer-events:none">
-  v2.191.107 · 10/12/2026<span id="license-watermark"></span>
+  v2.191.108 · 10/12/2026<span id="license-watermark"></span>
 </div>
 <script>
   if(typeof LICENSED_TO === 'string' && LICENSED_TO.trim()){
