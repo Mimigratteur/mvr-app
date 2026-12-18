@@ -1629,7 +1629,7 @@ html body.touch-ui:not([data-page="scene"]) #pages{padding-bottom:24px!important
       <rect x="22" y="43" width="96" height="17" rx="8.5" fill="#6BA5F2"></rect>
       <rect x="26" y="70" width="72" height="12" rx="6" fill="#4A5468"></rect>
       <rect x="26" y="90" width="44" height="12" rx="6" fill="#3A4354"></rect>
-    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.108</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
+    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.109</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
 </div>
 
 <div id="pages">
@@ -4693,6 +4693,10 @@ async function _mvrPrintTab(_sg, _J) {
     } catch (_e) {}
     _st.display.staveProfile = _nota === "score" ? _at.StaveProfile.Score : (_nota === "tab" ? _at.StaveProfile.Tab : _at.StaveProfile.ScoreTab);
     try { _st.display.padding = [10, 10]; } catch (_e) {}
+    try {
+      var _pf = parseInt(_sg.tabCutFrom, 10), _pt = parseInt(_sg.tabCutTo, 10);
+      _st.display.startBar = _pf > 0 ? _pf : 1; _st.display.barCount = _pt > 0 ? Math.max(1, _pt - (_pf > 0 ? _pf : 1) + 1) : -1;
+    } catch (_e) {}
     /* v2.191.105 : barres de rythme (croches, doubles...) sous la tablature, comme à l'écran */
     try { _st.notation.rhythmMode = _nota === "tab" ? _at.TabRhythmMode.ShowWithBars : _at.TabRhythmMode.Hidden; _st.notation.rhythmHeight = 22; } catch (_e) {}
     var _api = new _at.AlphaTabApi(_div, _st);
@@ -9046,6 +9050,12 @@ function tabInitDisplay(_s, _at) {
   _s.display.scale = _p.scale;
   _s.display.barsPerRow = _p.bars;
   try { _s.display.padding = [6, 6]; } catch (_e) {} /* v2.191.6 : marges réduites */
+  /* v2.191.109 : « Couper à la mesure » — seules les mesures de/à sont affichées */
+  try {
+    var _cf = tabSongRef && parseInt(tabSongRef.tabCutFrom, 10), _ct = tabSongRef && parseInt(tabSongRef.tabCutTo, 10);
+    _s.display.startBar = _cf > 0 ? _cf : 1;
+    _s.display.barCount = _ct > 0 ? Math.max(1, _ct - (_cf > 0 ? _cf : 1) + 1) : -1;
+  } catch (_e) {}
   /* v2.191 : rythme (noires, croches, triolets...) sous la tablature, chiffres plus lisibles */
   try {
     var _tabOnly = _p.nota === "tab";
@@ -9313,7 +9323,29 @@ function scBuildDisp(_p) {
       _b.onclick = function (_e) { _e.stopPropagation(); tabDenseOff = true; prefs.tabChords = _a[1] === "tabch"; prefs.tabNota = _a[1] === "tabch" ? "tab" : _a[1]; try { dbSave(); } catch (_x) {} Array.prototype.forEach.call(_ng.children, function (_c) { _c.classList.toggle("on", _c === _b); }); tabApplyDisplay(); };
       _ng.appendChild(_b);
     });
-    _nr.appendChild(_ng); _p.appendChild(_nr); }
+    _nr.appendChild(_ng); _p.appendChild(_nr);
+    /* v2.191.109 : couper le morceau (mesure de début / de fin) */
+    var _cr = document.createElement("div"); _cr.className = "sh-r col"; _cr.setAttribute("data-modes", "tab");
+    var _cl = document.createElement("span"); _cl.textContent = "Couper le morceau (mesures)"; _cr.appendChild(_cl);
+    var _cw = document.createElement("div"); _cw.style.cssText = "display:flex;align-items:center;gap:8px;grid-column:1/-1;flex-wrap:wrap";
+    var _sgc = mvrCurSong(), _nb = tabScoreRef ? tabScoreRef.masterBars.length : 0;
+    function _mkIn(_v, _ph) { var _i = document.createElement("input"); _i.type = "number"; _i.min = 1; if (_nb) _i.max = _nb; _i.placeholder = _ph; _i.value = _v || ""; _i.style.cssText = "width:84px;height:40px;border-radius:10px;border:1px solid #4A5468;background:#2E3645;color:#E8ECF2;font-size:16px;text-align:center"; return _i; }
+    var _i1 = _mkIn(_sgc && _sgc.tabCutFrom, "début"), _i2 = _mkIn(_sgc && _sgc.tabCutTo, "fin " + (_nb || ""));
+    function _apply() {
+      if (!_sgc) return;
+      var _a = parseInt(_i1.value, 10) || 0, _b = parseInt(_i2.value, 10) || 0;
+      if (_nb) { if (_a > _nb) _a = _nb; if (_b > _nb) _b = _nb; }
+      if (_a && _b && _b < _a) _b = _a;
+      _sgc.tabCutFrom = _a || ""; _sgc.tabCutTo = _b || ""; _i1.value = _a || ""; _i2.value = _b || "";
+      try { dbSave(); } catch (_x) {}
+      try { tabApplyLoop(); tabApplyDisplay(); } catch (_x) {}
+    }
+    _i1.onchange = _apply; _i2.onchange = _apply;
+    var _rs = document.createElement("button"); _rs.className = "sh-chip"; _rs.textContent = "Tout afficher"; _rs.style.cssText = "height:40px;padding:0 12px";
+    _rs.onclick = function (_e) { _e.stopPropagation(); _i1.value = ""; _i2.value = ""; _apply(); };
+    var _t1 = document.createElement("span"); _t1.textContent = "de"; var _t2 = document.createElement("span"); _t2.textContent = "à";
+    [_t1, _i1, _t2, _i2, _rs].forEach(function (_n2) { _cw.appendChild(_n2); });
+    _cr.appendChild(_cw); _p.appendChild(_cr); }
   var _fs = document.getElementById("font-sz");
   _p.appendChild(scRow("Taille", (function () { var _w = document.createElement("div"); _w.className = "sh-seg sh-step"; _w.appendChild(scBtn("A−", function () { fontStep(-2); })); _w.appendChild(scBtn("A+", function () { fontStep(2); })); return _w; })()));
   var _sp = document.getElementById("scroll-spd");
@@ -9830,7 +9862,11 @@ function tabApplyLoop() {
       var _a = tabScoreRef.masterBars[_f - 1], _b = tabScoreRef.masterBars[_t - 1];
       tabApi.playbackRange = { startTick: _a.start, endTick: _b.start + _b.calculateDuration() };
     } else {
-      tabApi.playbackRange = null;
+      var _cf = parseInt(tabSongRef.tabCutFrom, 10) || 0, _ct = parseInt(tabSongRef.tabCutTo, 10) || 0;
+      if (_cf > 0 || _ct > 0) {
+        var _a2 = tabScoreRef.masterBars[Math.max(1, Math.min(_n, _cf || 1)) - 1], _b2 = tabScoreRef.masterBars[Math.max(1, Math.min(_n, _ct || _n)) - 1];
+        tabApi.playbackRange = { startTick: _a2.start, endTick: _b2.start + _b2.calculateDuration() };
+      } else tabApi.playbackRange = null;
     }
   } catch (_e) {}
 }
@@ -10020,6 +10056,7 @@ async function renderSceneTab(_0x1905ab) {
       tabFileTempo = _0x35d0f6.tempo || 120;
       if (transposeOff) setTimeout(tabApplyTranspose, 50);
       try { tabBeatsPerBar = _0x35d0f6.masterBars[0].timeSignatureNumerator || 4; } catch (_e) { tabBeatsPerBar = 4; }
+      try { if (_0x1905ab && (parseInt(_0x1905ab.tabCutFrom, 10) > 0 || parseInt(_0x1905ab.tabCutTo, 10) > 0)) setTimeout(function () { try { tabApplyLoop(); tabApplyDisplay(); } catch (_e) {} }, 50); } catch (_e) {}
       try { if (prefs.tabChords) setTimeout(function () { try { tabApplyChordNames(); tabApi.render(); } catch (_e) {} }, 0); } catch (_e) {}
       var _0x5d83fb = parseFloat(_0x1905ab.bpm) || tabFileTempo;
       var _0x380d85 = _0x5d83fb / tabFileTempo;
@@ -18824,7 +18861,7 @@ $('grille').value=S.text; fillSongs(); renderStyles(); syncCtl(); rebuild();
 <!-- Marqueur de version — mis à jour à chaque livraison -->
 <div style="position:fixed;bottom:2px;right:6px;font-size:9px;color:var(--tx3);
             opacity:.5;z-index:10;font-family:var(--font-mono);pointer-events:none">
-  v2.191.108 · 10/12/2026<span id="license-watermark"></span>
+  v2.191.109 · 10/12/2026<span id="license-watermark"></span>
 </div>
 <script>
   if(typeof LICENSED_TO === 'string' && LICENSED_TO.trim()){
