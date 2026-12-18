@@ -1629,7 +1629,7 @@ html body.touch-ui:not([data-page="scene"]) #pages{padding-bottom:24px!important
       <rect x="22" y="43" width="96" height="17" rx="8.5" fill="#6BA5F2"></rect>
       <rect x="26" y="70" width="72" height="12" rx="6" fill="#4A5468"></rect>
       <rect x="26" y="90" width="44" height="12" rx="6" fill="#3A4354"></rect>
-    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.110</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
+    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.111</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
 </div>
 
 <div id="pages">
@@ -4699,24 +4699,28 @@ async function _mvrPrintTab(_sg, _J) {
     } catch (_e) {}
     /* v2.191.105 : barres de rythme (croches, doubles...) sous la tablature, comme à l'écran */
     try { _st.notation.rhythmMode = _nota === "tab" ? _at.TabRhythmMode.ShowWithBars : _at.TabRhythmMode.Hidden; _st.notation.rhythmHeight = 22; } catch (_e) {}
-    var _api = new _at.AlphaTabApi(_div, _st);
-    var _done = new Promise(function (_ok, _ko) { _api.renderFinished.on(function () { _ok(); }); _api.error && _api.error.on && _api.error.on(function (_e) { _ko(_e); }); setTimeout(function () { _ko(new Error("délai dépassé")); }, 60000); });
-    try { if (_nota === "tab") { var _l = _at.model.Color; } } catch (_e) {}
-    _api.load(_bytes);
-    await _done;
-    /* v2.191.106 : imprimer la piste affichée à l'écran de scène (et non toujours la première) */
-    try {
-      var _ti = _liveTrack !== null ? _liveTrack : (typeof _sg.tabTrack === "number" ? _sg.tabTrack : 0), _sc = _api.score, _tr = _sc && _sc.tracks[_ti];
-      if (_tr && (_ti > 0 || !tabTrackIsFretted(_tr))) {
-        _api.settings.display.staveProfile = tabTrackIsFretted(_tr) ? (_nota === "tab" ? _at.StaveProfile.Tab : _at.StaveProfile.ScoreTab) : _at.StaveProfile.Score;
-        _api.updateSettings();
-        var _d2 = new Promise(function (_ok, _ko) { _api.renderFinished.on(function () { _ok(); }); setTimeout(function () { _ko(new Error("délai dépassé")); }, 60000); });
-        var _old = Array.prototype.slice.call(_div.querySelectorAll("canvas"));
-        _api.renderTracks([_tr]);
-        await _d2;
-        _old.forEach(function (_oc) { try { if (_oc.parentNode) _oc.parentNode.removeChild(_oc); } catch (_e2) {} });
-      }
-    } catch (_e) {}
+    /* v2.191.111 : la piste affichée est choisie AVANT le rendu ; si elle plante (fichiers à nombreuses pistes), on essaie les suivantes */
+    var _sc0 = _at.importer.ScoreLoader.loadScoreFromBytes(_bytes, new _at.Settings());
+    var _pref = _liveTrack !== null ? _liveTrack : (typeof _sg.tabTrack === "number" ? _sg.tabTrack : 0);
+    if (!_sc0.tracks[_pref]) _pref = 0;
+    var _cands = [_pref], _k2;
+    for (_k2 = 0; _k2 < _sc0.tracks.length; _k2++) if (_k2 !== _pref && tabTrackIsFretted(_sc0.tracks[_k2])) _cands.push(_k2);
+    for (_k2 = 0; _k2 < _sc0.tracks.length; _k2++) if (_cands.indexOf(_k2) < 0) _cands.push(_k2);
+    var _api = null, _lastErr = null;
+    for (var _ci = 0; _ci < _cands.length && !_api; _ci++) {
+      var _tk = _cands[_ci], _fr = tabTrackIsFretted(_sc0.tracks[_tk]), _a2 = null;
+      try {
+        _div.innerHTML = "";
+        _st.core.tracks = [_tk];
+        _st.display.staveProfile = _fr ? (_nota === "tab" ? _at.StaveProfile.Tab : _at.StaveProfile.ScoreTab) : _at.StaveProfile.Score;
+        _a2 = new _at.AlphaTabApi(_div, _st);
+        var _dn = new Promise(function (_ok, _ko) { _a2.renderFinished.on(function () { _ok(); }); _a2.error && _a2.error.on && _a2.error.on(function (_e) { _ko(_e); }); setTimeout(function () { _ko(new Error("délai dépassé")); }, 120000); });
+        _a2.load(_bytes);
+        await _dn;
+        _api = _a2;
+      } catch (_e) { _lastErr = _e; try { if (_a2) _a2.destroy(); } catch (_e2) {} }
+    }
+    if (!_api) throw (_lastErr || new Error("aucune piste imprimable"));
     await new Promise(function (_r) { setTimeout(_r, 400); });
     var _cv = Array.prototype.slice.call(_div.querySelectorAll("canvas")).filter(function (_c) { return _c.width > 10 && _c.height > 10; });
     _cv.sort(function (_a, _b) { return (parseFloat(_a.style.top) || 0) - (parseFloat(_b.style.top) || 0); });
@@ -18867,7 +18871,7 @@ $('grille').value=S.text; fillSongs(); renderStyles(); syncCtl(); rebuild();
 <!-- Marqueur de version — mis à jour à chaque livraison -->
 <div style="position:fixed;bottom:2px;right:6px;font-size:9px;color:var(--tx3);
             opacity:.5;z-index:10;font-family:var(--font-mono);pointer-events:none">
-  v2.191.110 · 10/12/2026<span id="license-watermark"></span>
+  v2.191.111 · 10/12/2026<span id="license-watermark"></span>
 </div>
 <script>
   if(typeof LICENSED_TO === 'string' && LICENSED_TO.trim()){
