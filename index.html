@@ -1629,7 +1629,7 @@ html body.touch-ui:not([data-page="scene"]) #pages{padding-bottom:24px!important
       <rect x="22" y="43" width="96" height="17" rx="8.5" fill="#6BA5F2"></rect>
       <rect x="26" y="70" width="72" height="12" rx="6" fill="#4A5468"></rect>
       <rect x="26" y="90" width="44" height="12" rx="6" fill="#3A4354"></rect>
-    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.113</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
+    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.114</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
 </div>
 
 <div id="pages">
@@ -10109,11 +10109,17 @@ async function renderSceneTab(_0x1905ab) {
       /* v2.191.113 : une fois qu'une piste s'est affichée, un échec ne concerne que la piste qu'on vient de choisir : retour à la dernière piste qui fonctionne */
       try {
         if (tabApi && tabApi._lastOk !== undefined) {
-          if (tabApi._pending !== undefined && tabApi._pending !== tabApi._lastOk && tabScoreRef && tabSongRef && tabSongRef.id === _0x1905ab.id) {
-            tabApi._pending = undefined;
-            var _lo = tabApi._lastOk, _sl = document.querySelector(".tab-track-sel"); if (_sl) _sl.value = _lo;
-            tabSelectTrack(_lo, tabScoreRef, tabSongRef, tabAtRef);
-            try { showAlert("Cette piste ne peut pas être affichée (limite du moteur de tablature)."); } catch (_e4) {}
+          if (tabApi._pending !== undefined && tabApi._pending !== tabApi._lastOk && !tabApi._pt) {
+            /* v2.191.114 : une erreur isolée n'est pas un échec : on ne revient en arrière que si la piste ne s'est toujours pas affichée après 6 s */
+            var _pp = tabApi._pending, _api0 = tabApi;
+            tabApi._pt = setTimeout(function () {
+              _api0._pt = null;
+              if (tabApi !== _api0 || _api0._pending !== _pp || !tabScoreRef || !tabSongRef || tabSongRef.id !== _0x1905ab.id) return;
+              _api0._pending = undefined;
+              var _lo = _api0._lastOk, _sl = document.querySelector(".tab-track-sel"); if (_sl) _sl.value = _lo;
+              tabSelectTrack(_lo, tabScoreRef, tabSongRef, tabAtRef);
+              try { showAlert("Cette piste ne peut pas être affichée (limite du moteur de tablature)."); } catch (_e4) {}
+            }, 6000);
           }
           return;
         }
@@ -18889,7 +18895,7 @@ $('grille').value=S.text; fillSongs(); renderStyles(); syncCtl(); rebuild();
 <!-- Marqueur de version — mis à jour à chaque livraison -->
 <div style="position:fixed;bottom:2px;right:6px;font-size:9px;color:var(--tx3);
             opacity:.5;z-index:10;font-family:var(--font-mono);pointer-events:none">
-  v2.191.113 · 10/12/2026<span id="license-watermark"></span>
+  v2.191.114 · 10/12/2026<span id="license-watermark"></span>
 </div>
 <script>
   if(typeof LICENSED_TO === 'string' && LICENSED_TO.trim()){
