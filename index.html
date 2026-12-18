@@ -1629,7 +1629,7 @@ html body.touch-ui:not([data-page="scene"]) #pages{padding-bottom:24px!important
       <rect x="22" y="43" width="96" height="17" rx="8.5" fill="#6BA5F2"></rect>
       <rect x="26" y="70" width="72" height="12" rx="6" fill="#4A5468"></rect>
       <rect x="26" y="90" width="44" height="12" rx="6" fill="#3A4354"></rect>
-    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.105</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
+    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.106</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
 </div>
 
 <div id="pages">
@@ -4690,7 +4690,21 @@ async function _mvrPrintTab(_sg, _J) {
     var _done = new Promise(function (_ok, _ko) { _api.renderFinished.on(function () { _ok(); }); _api.error && _api.error.on && _api.error.on(function (_e) { _ko(_e); }); setTimeout(function () { _ko(new Error("délai dépassé")); }, 60000); });
     try { if (_nota === "tab") { var _l = _at.model.Color; } } catch (_e) {}
     _api.load(_bytes);
-    await _done; await new Promise(function (_r) { setTimeout(_r, 400); });
+    await _done;
+    /* v2.191.106 : imprimer la piste affichée à l'écran de scène (et non toujours la première) */
+    try {
+      var _ti = typeof _sg.tabTrack === "number" ? _sg.tabTrack : 0, _sc = _api.score, _tr = _sc && _sc.tracks[_ti];
+      if (_tr && (_ti > 0 || !tabTrackIsFretted(_tr))) {
+        _api.settings.display.staveProfile = tabTrackIsFretted(_tr) ? (_nota === "tab" ? _at.StaveProfile.Tab : _at.StaveProfile.ScoreTab) : _at.StaveProfile.Score;
+        _api.updateSettings();
+        var _d2 = new Promise(function (_ok, _ko) { _api.renderFinished.on(function () { _ok(); }); setTimeout(function () { _ko(new Error("délai dépassé")); }, 60000); });
+        var _old = Array.prototype.slice.call(_div.querySelectorAll("canvas"));
+        _api.renderTracks([_tr]);
+        await _d2;
+        _old.forEach(function (_oc) { try { if (_oc.parentNode) _oc.parentNode.removeChild(_oc); } catch (_e2) {} });
+      }
+    } catch (_e) {}
+    await new Promise(function (_r) { setTimeout(_r, 400); });
     var _cv = Array.prototype.slice.call(_div.querySelectorAll("canvas")).filter(function (_c) { return _c.width > 10 && _c.height > 10; });
     _cv.sort(function (_a, _b) { return (parseFloat(_a.style.top) || 0) - (parseFloat(_b.style.top) || 0); });
     if (!_cv.length) throw new Error("rendu vide " + Array.prototype.map.call(_div.querySelectorAll("*"), function (e) { return e.tagName; }).slice(0, 12).join(",") + " eng=" + _st.core.engine.replace(/</g, "‹"));
@@ -18780,7 +18794,7 @@ $('grille').value=S.text; fillSongs(); renderStyles(); syncCtl(); rebuild();
 <!-- Marqueur de version — mis à jour à chaque livraison -->
 <div style="position:fixed;bottom:2px;right:6px;font-size:9px;color:var(--tx3);
             opacity:.5;z-index:10;font-family:var(--font-mono);pointer-events:none">
-  v2.191.105 · 10/12/2026<span id="license-watermark"></span>
+  v2.191.106 · 10/12/2026<span id="license-watermark"></span>
 </div>
 <script>
   if(typeof LICENSED_TO === 'string' && LICENSED_TO.trim()){
