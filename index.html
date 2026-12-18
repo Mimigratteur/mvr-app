@@ -1629,7 +1629,7 @@ html body.touch-ui:not([data-page="scene"]) #pages{padding-bottom:24px!important
       <rect x="22" y="43" width="96" height="17" rx="8.5" fill="#6BA5F2"></rect>
       <rect x="26" y="70" width="72" height="12" rx="6" fill="#4A5468"></rect>
       <rect x="26" y="90" width="44" height="12" rx="6" fill="#3A4354"></rect>
-    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.106</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
+    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.107</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
 </div>
 
 <div id="pages">
@@ -4681,7 +4681,16 @@ async function _mvrPrintTab(_sg, _J) {
     var _st = new _at.Settings();
     _st.core.engine = "html5"; _st.core.useWorkers = false; _st.core.enableLazyLoading = false; _st.core.fontDirectory = "https://cdn.jsdelivr.net/npm/@coderline/alphatab@1.8.4/dist/font/";
     _st.display.scale = 0.9; _st.display.barsPerRow = -1;
-    var _nota = (tabDisplayPrefs().nota || "tabscore");
+    var _nota = (tabDisplayPrefs().nota || "tabscore"), _liveTrack = null;
+    /* v2.191.107 : si ce morceau est affiché à l'écran, on imprime exactement ce qui est affiché (style de notation et piste) */
+    try {
+      var _cs = mvrCurSong();
+      if (tabApi && tabApi.settings && _cs && _cs.id === _sg.id) {
+        var _lp = tabApi.settings.display.staveProfile, _SP = _at.StaveProfile;
+        _nota = _lp === _SP.Tab ? "tab" : (_lp === _SP.Score ? "score" : "tabscore");
+        if (tabApi.tracks && tabApi.tracks[0]) _liveTrack = tabApi.tracks[0].index;
+      }
+    } catch (_e) {}
     _st.display.staveProfile = _nota === "score" ? _at.StaveProfile.Score : (_nota === "tab" ? _at.StaveProfile.Tab : _at.StaveProfile.ScoreTab);
     try { _st.display.padding = [10, 10]; } catch (_e) {}
     /* v2.191.105 : barres de rythme (croches, doubles...) sous la tablature, comme à l'écran */
@@ -4693,7 +4702,7 @@ async function _mvrPrintTab(_sg, _J) {
     await _done;
     /* v2.191.106 : imprimer la piste affichée à l'écran de scène (et non toujours la première) */
     try {
-      var _ti = typeof _sg.tabTrack === "number" ? _sg.tabTrack : 0, _sc = _api.score, _tr = _sc && _sc.tracks[_ti];
+      var _ti = _liveTrack !== null ? _liveTrack : (typeof _sg.tabTrack === "number" ? _sg.tabTrack : 0), _sc = _api.score, _tr = _sc && _sc.tracks[_ti];
       if (_tr && (_ti > 0 || !tabTrackIsFretted(_tr))) {
         _api.settings.display.staveProfile = tabTrackIsFretted(_tr) ? (_nota === "tab" ? _at.StaveProfile.Tab : _at.StaveProfile.ScoreTab) : _at.StaveProfile.Score;
         _api.updateSettings();
@@ -18794,7 +18803,7 @@ $('grille').value=S.text; fillSongs(); renderStyles(); syncCtl(); rebuild();
 <!-- Marqueur de version — mis à jour à chaque livraison -->
 <div style="position:fixed;bottom:2px;right:6px;font-size:9px;color:var(--tx3);
             opacity:.5;z-index:10;font-family:var(--font-mono);pointer-events:none">
-  v2.191.106 · 10/12/2026<span id="license-watermark"></span>
+  v2.191.107 · 10/12/2026<span id="license-watermark"></span>
 </div>
 <script>
   if(typeof LICENSED_TO === 'string' && LICENSED_TO.trim()){
