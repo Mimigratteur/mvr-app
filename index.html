@@ -1629,7 +1629,7 @@ html body.touch-ui:not([data-page="scene"]) #pages{padding-bottom:24px!important
       <rect x="22" y="43" width="96" height="17" rx="8.5" fill="#6BA5F2"></rect>
       <rect x="26" y="70" width="72" height="12" rx="6" fill="#4A5468"></rect>
       <rect x="26" y="90" width="44" height="12" rx="6" fill="#3A4354"></rect>
-    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.112</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
+    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.113</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
 </div>
 
 <div id="pages">
@@ -8908,8 +8908,9 @@ function tabSelectTrack(_idx, _score, _song, _at) {
   // tablature pour les instruments à cordes, portée classique pour piano/batterie/etc.
   tabApi.settings.display.staveProfile = tabTrackIsFretted(_t) ? (tabDisplayPrefs().nota === "tab" ? _at.StaveProfile.Tab : _at.StaveProfile.ScoreTab) : _at.StaveProfile.Score;
   try { tabApi.updateSettings(); } catch (_e) {}
-  tabApi.renderTracks([_t]);
+  tabApi._pending = _idx;
   _song.tabTrack = _idx;
+  tabApi.renderTracks([_t]);
   try { dbSave(); } catch (_e) {}
 }
 // ── Mute par piste (le son de toutes les pistes est joué, même celles non affichées) ──
@@ -10099,11 +10100,24 @@ async function renderSceneTab(_0x1905ab) {
       tabSetPlayBtnState(_0x34d9a2.state === 1 ? "playing" : "ready");
       liveBroadcastPlayState(_0x34d9a2.state === 1);
     });
+    tabApi.renderFinished.on(function () { try { tabApi._lastOk = tabApi.tracks[0].index; tabApi._pending = undefined; } catch (_e6) {} });
     tabApi.error.on(function (_0x28b80c) {
       var _0x4d6306 = _0x1649a5;
       var _0x27b671 = _0x1574f3;
       console.warn("alphaTab error", _0x28b80c);
       var _0x4bcurSongForErr = curSet && curSet.songIds ? curSet.songIds[curIdx] : null;
+      /* v2.191.113 : une fois qu'une piste s'est affichée, un échec ne concerne que la piste qu'on vient de choisir : retour à la dernière piste qui fonctionne */
+      try {
+        if (tabApi && tabApi._lastOk !== undefined) {
+          if (tabApi._pending !== undefined && tabApi._pending !== tabApi._lastOk && tabScoreRef && tabSongRef && tabSongRef.id === _0x1905ab.id) {
+            tabApi._pending = undefined;
+            var _lo = tabApi._lastOk, _sl = document.querySelector(".tab-track-sel"); if (_sl) _sl.value = _lo;
+            tabSelectTrack(_lo, tabScoreRef, tabSongRef, tabAtRef);
+            try { showAlert("Cette piste ne peut pas être affichée (limite du moteur de tablature)."); } catch (_e4) {}
+          }
+          return;
+        }
+      } catch (_e5) {}
       /* v2.191.108 : si la piste affichée ne peut pas être rendue (ex. voix / synthés d'un gros fichier), on essaie la suivante */
       try {
         if (tabApi && tabApi.score && tabScoreRef === tabApi.score && tabSongRef && tabSongRef.id === _0x1905ab.id) {
@@ -18875,7 +18889,7 @@ $('grille').value=S.text; fillSongs(); renderStyles(); syncCtl(); rebuild();
 <!-- Marqueur de version — mis à jour à chaque livraison -->
 <div style="position:fixed;bottom:2px;right:6px;font-size:9px;color:var(--tx3);
             opacity:.5;z-index:10;font-family:var(--font-mono);pointer-events:none">
-  v2.191.112 · 10/12/2026<span id="license-watermark"></span>
+  v2.191.113 · 10/12/2026<span id="license-watermark"></span>
 </div>
 <script>
   if(typeof LICENSED_TO === 'string' && LICENSED_TO.trim()){
