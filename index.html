@@ -1629,7 +1629,7 @@ html body.touch-ui:not([data-page="scene"]) #pages{padding-bottom:24px!important
       <rect x="22" y="43" width="96" height="17" rx="8.5" fill="#6BA5F2"></rect>
       <rect x="26" y="70" width="72" height="12" rx="6" fill="#4A5468"></rect>
       <rect x="26" y="90" width="44" height="12" rx="6" fill="#3A4354"></rect>
-    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.117</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
+    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.118</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
 </div>
 
 <div id="pages">
@@ -8920,6 +8920,7 @@ function tabApplyMutes() {
   var _m = tabSongRef.tabMuted || [];
   /* v2.191.42 : un fichier Guitar Pro enregistré avec une piste en « solo » ne jouait que celle-là : on retire tous les solos pour entendre toutes les pistes */
   try { tabApi.changeTrackSolo(tabScoreRef.tracks, false); } catch (_e) {}
+  try { if (typeof tabSongRef.tabSolo === "number" && tabScoreRef.tracks[tabSongRef.tabSolo]) tabApi.changeTrackSolo([tabScoreRef.tracks[tabSongRef.tabSolo]], true); } catch (_e) {}
   tabScoreRef.tracks.forEach(function (_t, _i) {
     try { tabApi.changeTrackMute([_t], _m.indexOf(_i) >= 0); } catch (_e) {}
     try { var _vv = tabSongRef.tabVol && tabSongRef.tabVol[_i]; if (typeof _vv === "number") tabApi.changeTrackVolume([_t], _vv); } catch (_e) {}
@@ -8968,27 +8969,47 @@ function tabTrackName(_t, _i) {
   return tabTrackFr(_t.name || _t.shortName, _i);
 }
 function tabMixerRow(_t, _i, _refresh) {
+  /* v2.191.118 : liste unique façon Songsterr — toucher la ligne affiche la piste ; solo, muet et volume par piste */
   var _m = tabSongRef.tabMuted || [], _muted = _m.indexOf(_i) >= 0;
-  /* v2.191.117 : mixeur par piste — bouton muet + curseur de volume */
+  var _solo = tabSongRef.tabSolo === _i;
+  var _act = (typeof tabSongRef.tabTrack === "number" ? tabSongRef.tabTrack : 0) === _i;
   var _vol = (tabSongRef.tabVol && typeof tabSongRef.tabVol[_i] === "number") ? tabSongRef.tabVol[_i] : 1;
   var _row = document.createElement("div");
-  _row.style.cssText = "display:flex;flex-direction:column;gap:4px;padding:8px 10px;border-bottom:1px solid #3E4757";
-  var _top = document.createElement("div"); _top.style.cssText = "display:flex;align-items:center;gap:10px";
-  var _mb = document.createElement("button");
-  _mb.style.cssText = "flex:none;width:44px;height:36px;border-radius:8px;border:1px solid #4A5468;background:" + (_muted ? "#5A2B2B" : "#3A4558") + ";color:#E8ECF2;font-size:18px";
-  _mb.textContent = _muted ? "🔇" : "🔊"; _mb.title = _muted ? "Réactiver la piste" : "Couper la piste";
-  _mb.onclick = function (_ev) { _ev.stopPropagation(); tabToggleMute(_i); _refresh(); };
-  var _nmEl = document.createElement("span");
-  _nmEl.style.cssText = "flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;color:" + (_muted ? "#8892A3" : "#E8ECF2");
-  _nmEl.textContent = tabTrackName(_t, _i) + (_muted ? "  (coupé)" : "");
-  var _pc = document.createElement("span"); _pc.style.cssText = "flex:none;width:44px;text-align:right;font-size:13px;color:#9AA4B5"; _pc.textContent = Math.round(_vol * 100) + "%";
-  _top.appendChild(_mb); _top.appendChild(_nmEl); _top.appendChild(_pc);
+  _row.style.cssText = "display:flex;flex-direction:column;gap:2px;padding:8px 10px;margin:6px;border-radius:12px;background:" + (_act ? "#1E78F0" : "#242B38");
+  var _top = document.createElement("div"); _top.style.cssText = "display:flex;align-items:center;gap:8px";
+  var _nmEl = document.createElement("div");
+  _nmEl.style.cssText = "flex:1;min-width:0;cursor:pointer;padding:4px 2px";
+  var _n1 = document.createElement("div"); _n1.style.cssText = "font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:" + (_act ? "#fff" : (_muted ? "#8892A3" : "#E8ECF2"));
+  _n1.textContent = tabTrackName(_t, _i) + (_muted ? "  (coupé)" : "");
+  _nmEl.appendChild(_n1);
+  _nmEl.onclick = function (_ev) {
+    _ev.stopPropagation();
+    if (!_act) { var _sl = document.querySelector(".tab-track-sel"); if (_sl) _sl.value = _i; tabSelectTrack(_i, tabScoreRef, tabSongRef, tabAtRef); }
+    _refresh();
+  };
+  function _btn(_txt, _on, _title, _fn) {
+    var _b = document.createElement("button");
+    _b.style.cssText = "flex:none;width:44px;height:38px;border-radius:10px;border:0;font-size:18px;color:#fff;background:" + (_on ? (_act ? "#0B4FB5" : "#3B82F6") : (_act ? "rgba(255,255,255,.22)" : "#3A4558"));
+    _b.textContent = _txt; _b.title = _title; _b.onclick = function (_ev) { _ev.stopPropagation(); _fn(); }; return _b;
+  }
+  var _sb = _btn("🎧", _solo, _solo ? "Retirer le solo" : "Solo : n'entendre que cette piste", function () { tabToggleSolo(_i); _refresh(); });
+  var _mb = _btn(_muted ? "🔇" : "🔊", _muted, _muted ? "Réactiver la piste" : "Couper la piste", function () { tabToggleMute(_i); _refresh(); });
+  _top.appendChild(_nmEl); _top.appendChild(_sb); _top.appendChild(_mb);
+  var _bot = document.createElement("div"); _bot.style.cssText = "display:flex;align-items:center;gap:8px";
   var _rg = document.createElement("input"); _rg.type = "range"; _rg.min = 0; _rg.max = 150; _rg.step = 5; _rg.value = Math.round(_vol * 100);
-  _rg.style.cssText = "width:100%;height:28px;accent-color:#6BA5F2";
+  _rg.style.cssText = "flex:1;height:26px;accent-color:" + (_act ? "#fff" : "#6BA5F2");
+  var _pc = document.createElement("span"); _pc.style.cssText = "flex:none;width:44px;text-align:right;font-size:13px;color:" + (_act ? "#fff" : "#9AA4B5"); _pc.textContent = Math.round(_vol * 100) + "%";
   _rg.onclick = function (_ev) { _ev.stopPropagation(); };
   _rg.oninput = function () { var _v = parseInt(_rg.value, 10) / 100; _pc.textContent = Math.round(_v * 100) + "%"; tabSetVolume(_i, _v); };
-  _row.appendChild(_top); _row.appendChild(_rg);
+  _bot.appendChild(_rg); _bot.appendChild(_pc);
+  _row.appendChild(_top); _row.appendChild(_bot);
   return _row;
+}
+function tabToggleSolo(_i) {
+  if (!tabSongRef) return;
+  tabSongRef.tabSolo = tabSongRef.tabSolo === _i ? null : _i;
+  try { dbSave(); } catch (_e) {}
+  tabApplyMutes();
 }
 function tabBuildMuteMenu(_bar) {
   var _btn = document.createElement("button");
@@ -9229,11 +9250,11 @@ function tabBuildSheet(_bar) {
   }
   var _selEl = _bar.querySelector("select"), _labEl = _bar.querySelector("span");
   var _popP = _mk("div", "sh-pop"); _popP.setAttribute("data-nm", "Piste");
-  if (_selEl && _labEl) { var _w = _mk("div", "sh-r"); _w.appendChild(_labEl); _w.appendChild(_selEl); _popP.appendChild(_w); }
+  if (_selEl && _labEl) { var _w = _mk("div", "sh-r"); _w.appendChild(_labEl); _w.appendChild(_selEl); _w.style.display = "none"; _popP.appendChild(_w); }
   try {
     if (tabScoreRef && tabScoreRef.tracks.length >= 2) {
-      var _mix = _mk("div", "sh-r col"); _mix.appendChild(_mk("span", "", function (_e) { _e.textContent = "Mixeur (volume et muet par piste)"; }));
-      var _ml = document.createElement("div"); _ml.style.cssText = "grid-column:1/-1;width:100%;max-height:46vh;overflow:auto;border-radius:10px;background:#2A3240";
+      var _mix = _mk("div", "sh-r col"); _mix.appendChild(_mk("span", "", function (_e) { _e.textContent = "Pistes : toucher pour afficher · 🎧 solo · 🔊 muet · curseur = volume"; }));
+      var _ml = document.createElement("div"); _ml.style.cssText = "grid-column:1/-1;width:100%;max-height:70vh;overflow:auto;border-radius:10px;background:transparent";
       var _mref = function () { _ml.innerHTML = ""; tabScoreRef.tracks.forEach(function (_t, _i) { _ml.appendChild(tabMixerRow(_t, _i, _mref)); }); };
       _mref(); _mix.appendChild(_ml); _popP.appendChild(_mix);
     }
@@ -18935,7 +18956,7 @@ $('grille').value=S.text; fillSongs(); renderStyles(); syncCtl(); rebuild();
 <!-- Marqueur de version — mis à jour à chaque livraison -->
 <div style="position:fixed;bottom:2px;right:6px;font-size:9px;color:var(--tx3);
             opacity:.5;z-index:10;font-family:var(--font-mono);pointer-events:none">
-  v2.191.117 · 10/12/2026<span id="license-watermark"></span>
+  v2.191.118 · 10/12/2026<span id="license-watermark"></span>
 </div>
 <script>
   if(typeof LICENSED_TO === 'string' && LICENSED_TO.trim()){
