@@ -10149,7 +10149,15 @@ async function renderSceneTab(_0x1905ab) {
       var _0x2262e9 = _0x1649a5;
       var _0x5e6aaa = _0x1574f3;
       tabFileTempo = _0x35d0f6.tempo || 120;
-      try { _0x35d0f6.stylesheet.multiTrackMultiBarRest = true; var _pt = new Set(); _0x35d0f6.tracks.forEach(function (_t) { _pt.add(_t.index); }); _0x35d0f6.stylesheet.perTrackMultiBarRest = _pt; } catch (_e) {} /* v2.191.122 : silences regroupés en une mesure, comme Guitar Pro */
+      try { _0x35d0f6.stylesheet.multiTrackMultiBarRest = true; var _pt = new Set(); _0x35d0f6.tracks.forEach(function (_t) { _pt.add(_t.index); }); _0x35d0f6.stylesheet.perTrackMultiBarRest = _pt;
+        /* seules les mesures avec un silence de mesure entière (trait blanc) sont regroupées */
+        _0x35d0f6.tracks.forEach(function (_t) { _t.staves.forEach(function (_st) { _st.bars.forEach(function (_b) {
+          if (_b.isRestOnly && !_b.isEmpty) {
+            var _whole = _b.voices.every(function (_v) { return !_v.beats.length || _v.beats.length === 1; });
+            if (!_whole) _b._isRestOnly = false;
+          }
+        }); }); });
+      } catch (_e) {} /* v2.191.122 : silences regroupés en une mesure, comme Guitar Pro */
       if (transposeOff) setTimeout(tabApplyTranspose, 50);
       try { tabBeatsPerBar = _0x35d0f6.masterBars[0].timeSignatureNumerator || 4; } catch (_e) { tabBeatsPerBar = 4; }
       try { if (_0x1905ab && (parseInt(_0x1905ab.tabCutFrom, 10) > 0 || parseInt(_0x1905ab.tabCutTo, 10) > 0)) setTimeout(function () { try { tabApplyLoop(); tabApplyDisplay(); } catch (_e) {} }, 50); } catch (_e) {}
