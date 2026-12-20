@@ -1629,7 +1629,7 @@ html body.touch-ui:not([data-page="scene"]) #pages{padding-bottom:24px!important
       <rect x="22" y="43" width="96" height="17" rx="8.5" fill="#6BA5F2"></rect>
       <rect x="26" y="70" width="72" height="12" rx="6" fill="#4A5468"></rect>
       <rect x="26" y="90" width="44" height="12" rx="6" fill="#3A4354"></rect>
-    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.122</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
+    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.123</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
 </div>
 
 <div id="pages">
@@ -9883,6 +9883,29 @@ function tabHandlesDraw() {
   } catch (_x) {}
 }
 var tabLastPickAt = 0;
+/* v2.191.123 : clic dans une mesure de silence regroupée (ex. « 28 ») = position proportionnelle dans le groupe */
+function tabMbrClick(_e) {
+  try {
+    if (!tabApi || !tabApi.boundsLookup || tabPickStep) return;
+    var _c = tabApi._tickCache || tabApi.tickCache, _info = _c && _c.multiBarRestInfo;
+    if (!_info || !_info.size) return;
+    var _el = document.getElementById("tab-stage-inner"); if (!_el) return;
+    var _r = tabSurfaceRect(_el), _x = _e.clientX - _r.left, _y = _e.clientY - _r.top, _hit = null;
+    _info.forEach(function (_g, _k) {
+      if (_hit) return;
+      var _m = tabApi.boundsLookup.findMasterBarByIndex(_k), _b = _m && _m.realBounds;
+      if (_b && _x >= _b.x && _x <= _b.x + _b.w && _y >= _b.y && _y <= _b.y + _b.h) _hit = { k: _k, g: _g, b: _b };
+    });
+    if (!_hit) return;
+    var _mbs = tabApi.score.masterBars, _first = _mbs[_hit.k], _last = _mbs[_hit.g[_hit.g.length - 1]];
+    var _end = _last.start + _last.calculateDuration();
+    var _f = Math.max(0, Math.min(0.999, (_x - _hit.b.x) / _hit.b.w));
+    var _tt = Math.round(_first.start + _f * (_end - _first.start));
+    var _rg = tabApi.playbackRange;
+    if (_rg && (_tt < _rg.startTick || _tt > _rg.endTick)) return;
+    tabApi.tickPosition = _tt;
+  } catch (_e2) {}
+}
 function tabTouchPick(_ev) {
   try {
     if (!tabPickStep || !tabApi || !tabApi.boundsLookup || Date.now() - tabLastPickAt < 700) return;
@@ -10142,6 +10165,7 @@ async function renderSceneTab(_0x1905ab) {
         } catch (_e) {}
       });
     } catch (_e) {}
+    try { var _stg0 = document.getElementById("tab-stage"); if (_stg0 && !_stg0._mbrBound) { _stg0._mbrBound = 1; _stg0.addEventListener("pointerup", tabMbrClick); } } catch (_e) {}
     try { var _stg = document.getElementById("tab-stage"); if (_stg && !_stg._pickBound) { _stg._pickBound = 1; _stg.addEventListener("pointerup", function (_e) { if (_e.pointerType === "touch") setTimeout(function () { tabTouchPick(_e); }, 120); }); } } catch (_e) {}
     try { tabApi.renderFinished.on(function () { tabHandlesDraw(); }); tabApi.postRenderFinished.on(function () { tabHandlesDraw(); }); } catch (_e) {}
     tabApi.playbackRangeChanged.on(function (_a) { try { tabOnRangeChanged(_a); } catch (_e) {} });
@@ -18970,7 +18994,7 @@ $('grille').value=S.text; fillSongs(); renderStyles(); syncCtl(); rebuild();
 <!-- Marqueur de version — mis à jour à chaque livraison -->
 <div style="position:fixed;bottom:2px;right:6px;font-size:9px;color:var(--tx3);
             opacity:.5;z-index:10;font-family:var(--font-mono);pointer-events:none">
-  v2.191.122 · 10/12/2026<span id="license-watermark"></span>
+  v2.191.123 · 10/12/2026<span id="license-watermark"></span>
 </div>
 <script>
   if(typeof LICENSED_TO === 'string' && LICENSED_TO.trim()){
