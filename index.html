@@ -1629,7 +1629,7 @@ html body.touch-ui:not([data-page="scene"]) #pages{padding-bottom:24px!important
       <rect x="22" y="43" width="96" height="17" rx="8.5" fill="#6BA5F2"></rect>
       <rect x="26" y="70" width="72" height="12" rx="6" fill="#4A5468"></rect>
       <rect x="26" y="90" width="44" height="12" rx="6" fill="#3A4354"></rect>
-    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.118</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
+    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.119</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
 </div>
 
 <div id="pages">
@@ -9923,6 +9923,13 @@ function tabOnRangeChanged(_a) {
     return;
   }
   if (Date.now() < tabIgnoreRangeUntil) return;
+  try {
+    var _cf0 = parseInt(tabSongRef.tabCutFrom, 10) || 0, _ct0 = parseInt(tabSongRef.tabCutTo, 10) || 0, _nb0 = tabScoreRef.masterBars.length;
+    if (_cf0 > 0 || _ct0 > 0) {
+      var _ca = tabScoreRef.masterBars[Math.max(1, Math.min(_nb0, _cf0 || 1)) - 1], _cb = tabScoreRef.masterBars[Math.max(1, Math.min(_nb0, _ct0 || _nb0)) - 1];
+      if (_r.startTick === _ca.start && Math.abs(_r.endTick - (_cb.start + _cb.calculateDuration())) < 2) return; /* c'est la plage de coupure, pas une boucle */
+    }
+  } catch (_e) {}
   // sélection faite à la souris : devient la boucle
   tabSetLoopRange(tabBarIndexAt(_r.startTick), tabBarIndexAt(Math.max(_r.startTick, _r.endTick - 1)));
 }
@@ -9931,6 +9938,7 @@ function tabApplyLoop() {
   var _l = tabSongRef.tabLoop || { on: false };
   var _n = tabScoreRef.masterBars.length;
   try { tabApi.isLooping = !!_l.on; } catch (_e) {}
+  tabIgnoreRangeUntil = Date.now() + 1500; /* v2.191.119 : la plage posée par l'appli (boucle ou coupure) n'est pas une sélection de l'utilisateur */
   try {
     var _f = Math.max(1, Math.min(_n, parseInt(_l.from, 10) || 1));
     var _t = Math.max(_f, Math.min(_n, parseInt(_l.to, 10) || _n));
@@ -18956,7 +18964,7 @@ $('grille').value=S.text; fillSongs(); renderStyles(); syncCtl(); rebuild();
 <!-- Marqueur de version — mis à jour à chaque livraison -->
 <div style="position:fixed;bottom:2px;right:6px;font-size:9px;color:var(--tx3);
             opacity:.5;z-index:10;font-family:var(--font-mono);pointer-events:none">
-  v2.191.118 · 10/12/2026<span id="license-watermark"></span>
+  v2.191.119 · 10/12/2026<span id="license-watermark"></span>
 </div>
 <script>
   if(typeof LICENSED_TO === 'string' && LICENSED_TO.trim()){
