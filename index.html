@@ -2426,6 +2426,15 @@ Am | F | C | G"></textarea>
     <button class="btn-sm" onclick="osmdOpenChordEditor()">✎ Corriger les accords</button>
   </div>
 
+  <div id="sm-biab" style="display:none;margin:10px 0 14px;padding:10px 12px;border:1px solid var(--bd);border-radius:8px">
+    <label style="font-size:12px;color:var(--tx2)">🎼 Band-in-a-Box</label>
+    <div style="font-size:11.5px;color:var(--tx3);margin:2px 0 8px">
+      Crée un nouveau morceau en tablature : la mélodie (un seul tour, remise en rythme à la croche) et les accords avec un doigté de guitare. Résultat approximatif, à vérifier.
+    </div>
+    <button class="btn-sm" onclick="biabToTabSong()">🎸 Créer la tablature</button>
+    <div id="sm-biab-status" style="font-size:12px;margin-top:6px;min-height:16px"></div>
+  </div>
+
   <div id="sm-tab-chords" style="display:none;margin:10px 0 14px;padding:10px 12px;border:1px solid var(--bd);border-radius:8px">
     <label style="font-size:12px;color:var(--tx2)">🎸 Tablature Guitar Pro</label>
     <div style="font-size:11.5px;color:var(--tx3);margin:2px 0 8px">
@@ -5009,6 +5018,8 @@ function openSongModal(_0x541ba6) {
   if (_0xsmOsmdEl) {
     _0xsmOsmdEl.style.display = _0x3639c3 && _0x3639c3.osmdKey ? "block" : "none";
   }
+  var _smBbEl = document.getElementById("sm-biab");
+  if (_smBbEl) { _smBbEl.style.display = _0x3639c3 && _0x3639c3.biabKey ? "block" : "none"; var _smBs = document.getElementById("sm-biab-status"); if (_smBs) _smBs.textContent = ""; }
   var _smTabEl = document.getElementById("sm-tab-chords");
   if (_smTabEl) { _smTabEl.style.display = _0x3639c3 && _0x3639c3.tabKey ? "block" : "none"; var _smTs = document.getElementById("sm-tab-chords-status"); if (_smTs) _smTs.textContent = ""; }
   var _0xsmImgEl = document.getElementById("sm-img-markers");
@@ -14682,6 +14693,173 @@ function biabGrid(p) {
   for (var q = 0; q < cells.length; q += 4) lines.push(cells.slice(q, q + 4).join(" | "));
   return lines.join("\n");
 }
+/* v2.191.124 : Band-in-a-Box -> tablature (mélodie remise en rythme + accords), via alphaTex puis export Guitar Pro */
+var _BT_TUNING = [64, 59, 55, 50, 45, 40]; /* cordes 1..6 */
+function biabMelody(d, p) {
+  var L = d.length; if (L < 8) return [];
+  var es = d[L - 4] + d[L - 3] * 256, ec = d[L - 2] + d[L - 1] * 256, out = [];
+  for (var k = 0; k < ec; k++) {
+    var o = es + 12 * k; if (o + 12 > L - 4) break;
+    var ty = d[o + 4] & 0xf0; if (ty === 0) break; if (ty !== 0x90) continue;
+    var tick = (d[o] | d[o + 1] << 8 | d[o + 2] << 16 | d[o + 3] << 24) - 480;
+    var len = d[o + 8] | d[o + 9] << 8 | d[o + 10] << 16 | d[o + 11] << 24;
+    if (tick < 0) continue;
+    out.push({ tick: tick, pitch: d[o + 5], vel: d[o + 6], len: len || 60 });
+  }
+  return out;
+}
+function biabTones(name) {
+  var m = /^([A-G][b#]?)([^\/]*)/.exec(name) || [0, "C", ""], q = m[2], t = {};
+  var minor = /^m(?!aj)|^dim|^m7b5/.test(q) || /^min/.test(q);
+  var third = /sus4/.test(q) ? 5 : /sus2|^2/.test(q) ? 2 : (minor ? 3 : 4);
+  var fifth = /b5|dim/.test(q) ? 6 : (/#5|aug|\+/.test(q) ? 8 : 7);
+  var sev = null;
+  if (/dim/.test(q) && !/m7b5/.test(q)) sev = 9;
+  else if (/maj(7|9|11|13)|mMaj/.test(q)) sev = 11;
+  else if (/(7|9|11|13)/.test(q)) sev = 10;
+  else if (/6/.test(q)) sev = 9;
+  return { third: third, fifth: fifth, sev: sev };
+}
+var _BT_PC = { C: 0, "C#": 1, Db: 1, D: 2, "D#": 3, Eb: 3, E: 4, F: 5, "F#": 6, Gb: 6, G: 7, "G#": 8, Ab: 8, A: 9, "A#": 10, Bb: 10, B: 11 };
+function biabVoicing(name) {
+  var m = /^([A-G][b#]?)/.exec(name); if (!m) return null;
+  var root = _BT_PC[m[1]], t = biabTones(name);
+  var set = {}; set[root] = "r"; set[(root + t.third) % 12] = "3"; set[(root + t.fifth) % 12] = "5"; if (t.sev !== null) set[(root + t.sev) % 12] = "7";
+  var best = null, bs = -1e9;
+  for (var fmin = 0; fmin <= 11; fmin++) {
+    var res = new Array(6);
+    (function dfs(si, played, pcs, notes) {
+      if (si === 6) {
+        if (notes.length < 3) return;
+        var low = notes[0];
+        if (((low.p % 12) !== root)) return;
+        var have = {}; notes.forEach(function (n) { have[set[n.p % 12]] = 1; });
+        if (!have["3"]) return; if (t.sev !== null && !have["7"]) return;
+        var sc = -Math.abs(notes.length - 4.5) * 1.5 + (have["5"] ? 0.3 : 0) - fmin * 0.12 - (low.s === 5 ? 0.3 : 0);
+        var fr = notes.map(function (n) { return n.f; }), span = Math.max.apply(0, fr) - Math.min.apply(0, fr.filter(function (x) { return x > 0; }).concat([99]));
+        if (span > 3) sc -= 5;
+        if (sc > bs) { bs = sc; best = notes.map(function (n) { return n.f + "." + (n.s + 1 === 0 ? 0 : (6 - n.s)); }); best = notes.slice(); }
+        return;
+      }
+      /* corde si : 0 = grave (6e). options : mute ou fret dans la fenêtre */
+      var open = _BT_TUNING[5 - si];
+      if (!played) dfs(si + 1, false, pcs, notes);
+      for (var f = (fmin <= 2 ? 0 : fmin); f <= fmin + 3; f++) {
+        var p = open + f;
+        if (!set[p % 12]) continue;
+        dfs(si + 1, true, pcs, notes.concat([{ s: si, f: f, p: p }]));
+      }
+      if (played) { /* arrêt : le reste muet */
+        dfs(6, true, pcs, notes);
+      }
+    })(0, false, {}, []);
+  }
+  if (!best) return null;
+  return best.map(function (n) { return n.f + "." + (6 - n.s); });
+}
+function biabToTex(p, d, opt) {
+  opt = opt || {};
+  var num = p.num || 4, barT = num * 120, nb = p.end > 0 ? p.end : (p.chords.length ? p.chords[p.chords.length - 1].bar + 2 : 8);
+  var mel = biabMelody(d, p).filter(function (n) { return n.tick < nb * barT; });
+  /* quantification à la croche (60 ticks) ; 1 note par case */
+  var slots = {};
+  mel.forEach(function (n) {
+    var s = Math.round(n.tick / 60); if (slots[s] && slots[s].vel >= n.vel) return; slots[s] = n;
+  });
+  var perBar = num * 2;
+  var barsTxt = [], last = null, lastF = 5;
+  function pick(pitch) {
+    while (pitch < 40) pitch += 12; while (pitch > 86) pitch -= 12;
+    var c = [];
+    for (var s = 0; s < 6; s++) { var f = pitch - _BT_TUNING[s]; if (f >= 0 && f <= 17) c.push({ s: s + 1, f: f }); }
+    var bc = null, bv = 1e9;
+    c.forEach(function (x) { var v = Math.abs(x.f - lastF) + (x.f > 12 ? 2 : 0) + (last && last.s !== x.s ? 0.3 : 0); if (v < bv) { bv = v; bc = x; } });
+    if (bc) { lastF = bc.f; last = bc; }
+    return bc;
+  }
+  var DUR = [[8, "1", 0], [6, "2", 1], [4, "2", 0], [3, "4", 1], [2, "4", 0], [1, "8", 0]];
+  function split(n) { var r = []; DUR.forEach(function (x) { while (n >= x[0]) { r.push([x[1], x[2]]); n -= x[0]; } }); return r; }
+  var chBy = {}; p.chords.forEach(function (c) { (chBy[c.bar] = chBy[c.bar] || []).push(c); });
+  for (var b = 0; b < nb; b++) {
+    var evs = [], u = b * perBar;
+    for (var i = 0; i < perBar; i++) { var n = slots[u + i]; if (n) evs.push({ i: i, n: n }); }
+    var toks = [], pos = 0;
+    var chs = (chBy[b] || []).map(function (c) { return { slot: Math.floor(c.pos * 2 / (p.num === 4 && true ? 1 : 1)), name: c.name }; });
+    function fx(dot, extra) { var e = []; if (dot) e.push("d"); if (extra) e.push(extra); return e.length ? " {" + e.join(" ") + "}" : ""; }
+    function addTok(txt, slot, dot) {
+      var ex = null;
+      while (chs.length && chs[0].slot <= slot) { ex = 'ch "' + chs.shift().name + '"'; }
+      toks.push(txt + fx(dot, ex));
+    }
+    function rest(n, slot) { split(n).forEach(function (du) { addTok("r." + du[0], slot, du[1]); }); }
+    if (!evs.length) { rest(perBar, 0); }
+    else {
+      if (evs[0].i > 0) rest(evs[0].i, 0);
+      evs.forEach(function (e, k) {
+        var nxt = k + 1 < evs.length ? evs[k + 1].i : perBar;
+        var gap = nxt - e.i, want = Math.max(1, Math.round(e.n.len / 60)), len = Math.min(gap, want);
+        var sp = split(len), c = pick(e.n.pitch);
+        if (!c) { rest(gap, e.i); return; }
+        addTok(c.f + "." + c.s + "." + sp[0][0], e.i, sp[0][1]);
+        for (var z = 1; z < sp.length; z++) toks.push("-." + c.s + "." + sp[z][0] + fx(sp[z][1]));
+        if (gap > len) rest(gap - len, e.i + len);
+      });
+    }
+    barsTxt.push(toks.join(" "));
+  }
+  /* accords */
+  var cur = null, cbars = [];
+  for (var b2 = 0; b2 < nb; b2++) {
+    var hs = chBy[b2] || [], parts = [];
+    if (!hs.length) { if (cur) parts.push([cur, num]); else parts.push(["", num]); }
+    else {
+      if (hs[0].pos > 0 && cur) parts.push([cur, hs[0].pos]);
+      hs.forEach(function (c, k) { var nx = k + 1 < hs.length ? hs[k + 1].pos : num; cur = c.name; parts.push([c.name, nx - c.pos]); });
+    }
+    var toks2 = [];
+    parts.forEach(function (pt) {
+      var q = { 4: "1", 3: "2", 2: "2", 1: "4" }[pt[1]] || "4", dt = pt[1] === 3;
+      if (!pt[0]) { toks2.push("r." + q + (dt ? " {d}" : "")); return; }
+      var v = biabVoicing(pt[0]);
+      toks2.push((v ? "(" + v.join(" ") + ")" : "r") + "." + q + " {" + (dt ? "d " : "") + 'ch "' + pt[0] + '"}');
+    });
+    cbars.push(toks2.join(" "));
+  }
+  var head = '\\title "' + (p.title || "").replace(/"/g, "'") + '"\n\\tempo ' + (p.bpm || 100) + "\n";
+  var tex = head;
+  if (opt.melody !== false) tex += '\\track "Mélodie"\n\\staff {tabs}\n\\ts ' + num + " 4\n" + barsTxt.join(" |\n") + " |\n";
+  if (opt.chords !== false) tex += '\\track "Accords"\n\\staff {tabs}\n\\ts ' + num + " 4\n" + cbars.join(" |\n") + " |\n";
+  return tex;
+}
+
+async function biabToTabSong() {
+  var _st = document.getElementById("sm-biab-status");
+  var _say = function (_t, _c) { if (_st) { _st.textContent = _t; _st.style.color = _c || "var(--tx2)"; } };
+  var _sg = editingSong ? songs.find(function (_x) { return _x.id === editingSong; }) : null;
+  if (!_sg || !_sg.biabKey) return;
+  _say("⏳ Création de la tablature…");
+  try {
+    var _b64 = await imgDbGet(_sg.biabKey);
+    if (!_b64) throw new Error("Fichier Band-in-a-Box introuvable");
+    var _d = _base64ToBytes(_b64), _p = biabParse(_d);
+    var _tex = biabToTex(_p, _d);
+    var _at = await _ensureAlphaTab();
+    var _set = new _at.Settings();
+    var _imp = new _at.importer.AlphaTexImporter(); _imp.initFromString(_tex, _set);
+    var _score = _imp.readScore();
+    var _bytes = new _at.exporter.Gp7Exporter().export(_score, _set);
+    var _id = uid();
+    var _ns = {
+      id: _id, name: (_sg.name || "Morceau") + " (tablature)", artist: _sg.artist || "", key: _sg.key || "", bpm: _sg.bpm || "", dur: "",
+      tags: "tablature-gp", capo: "0", grid: "", lyrics: "", tabKey: "tab_" + _id, created: Date.now(),
+      notes: "Tablature créée depuis un fichier Band-in-a-Box : mélodie d'un seul tour remise en rythme à la croche (approximatif) et doigtés d'accords proposés — à vérifier et corriger."
+    };
+    await imgDbPut(_ns.tabKey, _bytesToBase64(new Uint8Array(_bytes)));
+    songs.push(_ns); dbSave();
+    hideModal("song-modal"); renderSongs();
+    setTimeout(function () { openSongModal(_ns.id); }, 150);
+  } catch (_e) { _say("❌ " + (_e && _e.message || "échec"), "var(--R)"); }
+}
 async function biabLoad(_file) {
   pdfStatus("⏳ Lecture Band-in-a-Box…");
   try {
@@ -14693,6 +14871,9 @@ async function biabLoad(_file) {
       capo: "0", grid: biabGrid(p), lyrics: "", created: Date.now(),
       notes: "Grille lue dans un fichier Band-in-a-Box" + (p.repeats > 1 ? " (grille jouée " + p.repeats + " fois dans le fichier)" : "") + "."
     };
+    var _raw = new Uint8Array(await _file.arrayBuffer());
+    song.biabKey = "biab_" + id;
+    try { await imgDbPut(song.biabKey, _bytesToBase64(_raw)); } catch (_e0) { delete song.biabKey; }
     songs.push(song); dbSave();
     pdfStatus("✓ « " + song.name + " » importé — " + song.key + ", " + song.bpm + " BPM", "var(--G)");
     go("songs"); renderSongs();
