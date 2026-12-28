@@ -1629,7 +1629,7 @@ html body.touch-ui:not([data-page="scene"]) #pages{padding-bottom:24px!important
       <rect x="22" y="43" width="96" height="17" rx="8.5" fill="#6BA5F2"></rect>
       <rect x="26" y="70" width="72" height="12" rx="6" fill="#4A5468"></rect>
       <rect x="26" y="90" width="44" height="12" rx="6" fill="#3A4354"></rect>
-    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.129</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
+    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.130</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
 </div>
 
 <div id="pages">
@@ -2426,14 +2426,6 @@ Am | F | C | G"></textarea>
     <button class="btn-sm" onclick="osmdOpenChordEditor()">✎ Corriger les accords</button>
   </div>
 
-  <div id="sm-biab" style="display:none;margin:10px 0 14px;padding:10px 12px;border:1px solid var(--bd);border-radius:8px">
-    <label style="font-size:12px;color:var(--tx2)">🎼 Band-in-a-Box</label>
-    <div style="font-size:11.5px;color:var(--tx3);margin:2px 0 8px">
-      Ajoute la version tablature à ce morceau : la mélodie (un seul tour, remise en rythme à la croche) et les accords avec un doigté de guitare. Tu bascules ensuite entre Grille et Tablature dans Affichage → Vue, en scène. Résultat approximatif, à vérifier.
-    </div>
-    <button class="btn-sm" onclick="biabToTabSong()">🎸 Ajouter la tablature</button>
-    <div id="sm-biab-status" style="font-size:12px;margin-top:6px;min-height:16px"></div>
-  </div>
 
   <div id="sm-tab-chords" style="display:none;margin:10px 0 14px;padding:10px 12px;border:1px solid var(--bd);border-radius:8px">
     <label style="font-size:12px;color:var(--tx2)">🎸 Tablature Guitar Pro</label>
@@ -14930,7 +14922,7 @@ setTimeout(async function biabMigrate() {
   try {
     for (var _i = 0; _i < songs.length; _i++) {
       var _g = songs[_i];
-      if (_g && _g.biabKey && _g.tabKey && !/_(full|easy|nobass)$/.test(_g.tabKey)) { await biabEnsureTab(_g); if (typeof save === "function") save(); }
+      if (_g && _g.biabKey && (!_g.tabKey || !/_(full|easy|nobass)$/.test(_g.tabKey))) { var _hadTab = !!_g.tabKey, _vm0 = _g.viewMode; await biabEnsureTab(_g); _g.viewMode = _hadTab ? _vm0 : "grid"; dbSave(); }
     }
   } catch (_e) {}
 }, 5000);
@@ -14983,6 +14975,7 @@ async function biabLoad(_file) {
     pdfStatus("✓ « " + song.name + " » importé — " + song.key + ", " + song.bpm + " BPM", "var(--G)");
     go("songs"); renderSongs();
     setTimeout(function () { openSongModal(id); }, 150);
+    setTimeout(async function () { try { if (song.biabKey && !song.tabKey) { await biabEnsureTab(song); song.viewMode = "grid"; dbSave(); } } catch (_e2) {} }, 600);
   } catch (_e) { pdfStatus("❌ " + (_e && _e.message || "Fichier Band-in-a-Box illisible"), "var(--R)"); }
 }
 async function mxlLoad(_0x2ee187) {
@@ -19371,7 +19364,7 @@ $('grille').value=S.text; fillSongs(); renderStyles(); syncCtl(); rebuild();
 <!-- Marqueur de version — mis à jour à chaque livraison -->
 <div style="position:fixed;bottom:2px;right:6px;font-size:9px;color:var(--tx3);
             opacity:.5;z-index:10;font-family:var(--font-mono);pointer-events:none">
-  v2.191.129 · 10/12/2026<span id="license-watermark"></span>
+  v2.191.130 · 10/12/2026<span id="license-watermark"></span>
 </div>
 <script>
   if(typeof LICENSED_TO === 'string' && LICENSED_TO.trim()){
