@@ -1629,7 +1629,7 @@ html body.touch-ui:not([data-page="scene"]) #pages{padding-bottom:24px!important
       <rect x="22" y="43" width="96" height="17" rx="8.5" fill="#6BA5F2"></rect>
       <rect x="26" y="70" width="72" height="12" rx="6" fill="#4A5468"></rect>
       <rect x="26" y="90" width="44" height="12" rx="6" fill="#3A4354"></rect>
-    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.126</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
+    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.127</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
 </div>
 
 <div id="pages">
@@ -2429,9 +2429,9 @@ Am | F | C | G"></textarea>
   <div id="sm-biab" style="display:none;margin:10px 0 14px;padding:10px 12px;border:1px solid var(--bd);border-radius:8px">
     <label style="font-size:12px;color:var(--tx2)">🎼 Band-in-a-Box</label>
     <div style="font-size:11.5px;color:var(--tx3);margin:2px 0 8px">
-      Crée un nouveau morceau en tablature : la mélodie (un seul tour, remise en rythme à la croche) et les accords avec un doigté de guitare. Résultat approximatif, à vérifier.
+      Ajoute la version tablature à ce morceau : la mélodie (un seul tour, remise en rythme à la croche) et les accords avec un doigté de guitare. Tu bascules ensuite entre Grille et Tablature dans Affichage → Vue, en scène. Résultat approximatif, à vérifier.
     </div>
-    <button class="btn-sm" onclick="biabToTabSong()">🎸 Créer la tablature</button>
+    <button class="btn-sm" onclick="biabToTabSong()">🎸 Ajouter la tablature</button>
     <div id="sm-biab-status" style="font-size:12px;margin-top:6px;min-height:16px"></div>
   </div>
 
@@ -2993,6 +2993,7 @@ async function imgDbDeleteAllForSong(_0x4182c6) {
       await imgDbDelete(_0x4182c6.tabKey);
     } catch (_0x500826) {}
   }
+  if (_0x4182c6.biabKey) { try { await imgDbDelete(_0x4182c6.biabKey); } catch (_e) {} }
   if (_0x4182c6.audioKey) {
     try {
       await imgDbDelete(_0x4182c6.audioKey);
@@ -9414,7 +9415,7 @@ function scBuildMetro(_p) {
   _p.appendChild(scRow("Levée (temps)", scSelect([["0", "0"], ["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"]], String(typeof gpLeadInBeats === "number" ? gpLeadInBeats : 0), function (_v) { setLeadInBeats(+_v); })));
 }
 function scBuildDisp(_p) {
-  var _vs = mvrCurSong(); if (_vs && _vs.tabKey) { var _vr = document.createElement("div"); _vr.className = "sh-r col"; var _vl = document.createElement("span"); _vl.textContent = "Vue"; _vr.appendChild(_vl); _vr.appendChild(mvrViewChips()); _p.appendChild(_vr);
+  var _vs = mvrCurSong(); if (_vs && (_vs.tabKey || _vs.biabKey)) { var _vr = document.createElement("div"); _vr.className = "sh-r col"; var _vl = document.createElement("span"); _vl.textContent = "Vue"; _vr.appendChild(_vl); _vr.appendChild(mvrViewChips()); _p.appendChild(_vr);
     /* v2.191.99 : choix de notation (dont « Tab seule ») dans Affichage de la scène */
     var _nr = document.createElement("div"); _nr.className = "sh-r col"; _nr.setAttribute("data-modes", "tab");
     var _nl = document.createElement("span"); _nl.textContent = "Notation"; _nr.appendChild(_nl);
@@ -9761,7 +9762,7 @@ function mvrNavOpen() {
   _pb.onclick = function (_e) { _e.stopPropagation(); mvrPrintSong(); };
   _hb.appendChild(_pb);
   var _vs0 = mvrCurSong(); var _ov = _m.querySelector(".nm-vue"); if (_ov) _ov.remove();
-  if (_vs0 && _vs0.tabKey) { var _vw = document.createElement("div"); _vw.className = "nm-vue"; _vw.innerHTML = '<div style="font-size:11px;letter-spacing:.08em;color:#7B8496;margin:10px 4px 6px">VUE</div>'; _vw.appendChild(mvrViewChips()); /* v2.191.99 : la Vue est regroupée dans le sous-menu Affichage */ }
+  if (_vs0 && (_vs0.tabKey || _vs0.biabKey)) { var _vw = document.createElement("div"); _vw.className = "nm-vue"; _vw.innerHTML = '<div style="font-size:11px;letter-spacing:.08em;color:#7B8496;margin:10px 4px 6px">VUE</div>'; _vw.appendChild(mvrViewChips()); /* v2.191.99 : la Vue est regroupée dans le sous-menu Affichage */ }
   var _g0 = _m.querySelector(".nm-grid"); if (_g0 && _hb.children.length) _g0.parentNode.insertBefore(_hb, _g0.nextSibling);
   _m.classList.add("open");
 }
@@ -14839,6 +14840,22 @@ function biabToTex(p, d, opt) {
   return tex;
 }
 
+async function biabEnsureTab(_sg) {
+  if (_sg.tabKey) return;
+  var _b64 = await imgDbGet(_sg.biabKey);
+  if (!_b64) throw new Error("Fichier Band-in-a-Box introuvable");
+  var _d = _base64ToBytes(_b64), _p = biabParse(_d);
+  var _tex = biabToTex(_p, _d);
+  var _at = await _ensureAlphaTab();
+  var _set = new _at.Settings();
+  var _imp = new _at.importer.AlphaTexImporter(); _imp.initFromString(_tex, _set);
+  var _bytes = new _at.exporter.Gp7Exporter().export(_imp.readScore(), _set);
+  var _key = "tab_" + _sg.id;
+  await imgDbPut(_key, _bytesToBase64(new Uint8Array(_bytes)));
+  _sg.tabKey = _key; _sg.viewMode = "";
+  if ((_sg.tags || "").indexOf("tablature-gp") < 0) _sg.tags = ((_sg.tags || "") + " tablature-gp").trim();
+  dbSave();
+}
 async function biabToTabSong() {
   var _st = document.getElementById("sm-biab-status");
   var _say = function (_t, _c) { if (_st) { _st.textContent = _t; _st.style.color = _c || "var(--tx2)"; } };
@@ -14846,25 +14863,9 @@ async function biabToTabSong() {
   if (!_sg || !_sg.biabKey) return;
   _say("⏳ Création de la tablature…");
   try {
-    var _b64 = await imgDbGet(_sg.biabKey);
-    if (!_b64) throw new Error("Fichier Band-in-a-Box introuvable");
-    var _d = _base64ToBytes(_b64), _p = biabParse(_d);
-    var _tex = biabToTex(_p, _d);
-    var _at = await _ensureAlphaTab();
-    var _set = new _at.Settings();
-    var _imp = new _at.importer.AlphaTexImporter(); _imp.initFromString(_tex, _set);
-    var _score = _imp.readScore();
-    var _bytes = new _at.exporter.Gp7Exporter().export(_score, _set);
-    var _id = uid();
-    var _ns = {
-      id: _id, name: (_sg.name || "Morceau") + " (tablature)", artist: _sg.artist || "", key: _sg.key || "", bpm: _sg.bpm || "", dur: "",
-      tags: "tablature-gp", capo: "0", grid: "", lyrics: "", tabKey: "tab_" + _id, created: Date.now(),
-      notes: "Tablature créée depuis un fichier Band-in-a-Box : mélodie d'un seul tour remise en rythme à la croche (approximatif) et doigtés d'accords proposés — à vérifier et corriger."
-    };
-    await imgDbPut(_ns.tabKey, _bytesToBase64(new Uint8Array(_bytes)));
-    songs.push(_ns); dbSave();
-    hideModal("song-modal"); renderSongs();
-    setTimeout(function () { openSongModal(_ns.id); }, 150);
+    await biabEnsureTab(_sg);
+    _say("✓ Tablature ajoutée : choisis « Tablature » ou « Grille » dans Affichage → Vue, en scène.", "var(--G)");
+    renderSongs();
   } catch (_e) { _say("❌ " + (_e && _e.message || "échec"), "var(--R)"); }
 }
 async function biabLoad(_file) {
@@ -17071,8 +17072,14 @@ function mvrTell(_msg) {
   return new Promise(function (_res) { try { showAlert(_msg, function () { _res(); }); } catch (_e) { _res(); } });
 }
 async function mvrSetView(_v) {
-  var _sg = mvrCurSong(); if (!_sg || !_sg.tabKey) return;
+  var _sg = mvrCurSong(); if (!_sg || (!_sg.tabKey && !_sg.biabKey)) return;
   try { mvrNavClose(); } catch (_e) {}
+  if (!_sg.tabKey) {
+    if (_v !== "tab") return; /* morceau Band-in-a-Box : déjà en grille */
+    try { await biabEnsureTab(_sg); } catch (_e) { await mvrTell("Tablature impossible : " + (_e && _e.message || "erreur")); return; }
+    renderScene();
+    return;
+  }
   if (_v === "lyrics") {
     if (!(_sg.lyrics && _sg.lyrics.trim())) {
       var _txt = "", _sc = null;
@@ -17117,7 +17124,9 @@ async function mvrSetView(_v) {
 function mvrViewChips(_mk) {
   var _sg = mvrCurSong(), _vm = _sg && _sg.viewMode, _cur = !_sg ? "tab" : (["grid", "score", "lyrics", "drums"].indexOf(_vm) >= 0 ? _vm : "tab");
   var _w = document.createElement("div"); _w.className = "sh-seg"; _w.style.flexWrap = "wrap";
-  [["Tablature", "tab"], ["Partition", "score"], ["Grille", "grid"], ["Paroles", "lyrics"], ["Batterie", "drums"]].forEach(function (_a) {
+  var _biab = _sg && _sg.biabKey;
+  if (_biab && !_sg.tabKey) _cur = "grid";
+  (_biab ? [["Grille", "grid"], ["Tablature", "tab"]] : [["Tablature", "tab"], ["Partition", "score"], ["Grille", "grid"], ["Paroles", "lyrics"], ["Batterie", "drums"]]).forEach(function (_a) {
     var _b = document.createElement("button"); _b.className = "sh-chip" + (_cur === _a[1] ? " on" : ""); _b.textContent = _a[0];
     _b.onclick = function (_e) { _e.stopPropagation(); mvrSetView(_a[1]); };
     _w.appendChild(_b);
@@ -17986,6 +17995,7 @@ async function exportPackage(_scope, _id) {
     var _wanted = {};
     _songsOut.forEach(function (_g) {
       if (_g.tabKey) _wanted[_g.tabKey] = true;
+      if (_g.biabKey) _wanted[_g.biabKey] = true;
       if (_g.osmdKey) _wanted[_g.osmdKey] = true;
       if (_g.imgKeyPrefix && _g.imgPageCount) for (var _k = 0; _k < _g.imgPageCount; _k++) _wanted[_g.imgKeyPrefix + "_" + _k] = true;
     });
@@ -19264,7 +19274,7 @@ $('grille').value=S.text; fillSongs(); renderStyles(); syncCtl(); rebuild();
 <!-- Marqueur de version — mis à jour à chaque livraison -->
 <div style="position:fixed;bottom:2px;right:6px;font-size:9px;color:var(--tx3);
             opacity:.5;z-index:10;font-family:var(--font-mono);pointer-events:none">
-  v2.191.126 · 10/12/2026<span id="license-watermark"></span>
+  v2.191.127 · 10/12/2026<span id="license-watermark"></span>
 </div>
 <script>
   if(typeof LICENSED_TO === 'string' && LICENSED_TO.trim()){
