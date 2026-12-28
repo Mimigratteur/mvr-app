@@ -1629,7 +1629,7 @@ html body.touch-ui:not([data-page="scene"]) #pages{padding-bottom:24px!important
       <rect x="22" y="43" width="96" height="17" rx="8.5" fill="#6BA5F2"></rect>
       <rect x="26" y="70" width="72" height="12" rx="6" fill="#4A5468"></rect>
       <rect x="26" y="90" width="44" height="12" rx="6" fill="#3A4354"></rect>
-    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.128</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
+    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.129</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
 </div>
 
 <div id="pages">
@@ -14790,7 +14790,7 @@ function biabVoicings(name, style) {
         var fr = notes.map(function (n) { return n.f; }), pos = fr.filter(function (x) { return x > 0; });
         var span = pos.length ? Math.max.apply(0, pos) - Math.min.apply(0, pos) : 0;
         if (span > 3) return;
-        var nExt = 0; ext.forEach(function (e) { if (have["e" + e]) nExt++; });
+        var nExt = 0; ext.forEach(function (e) { if (have["e" + e]) nExt += (e === 9 || e === 8) ? 1.6 : (e === 5 || e === 6) ? 1.25 : (e === 1 || e === 3) ? 1.3 : 1; });
         var altMiss = 0; c.alt.forEach(function (e) { if (ext.indexOf(e) >= 0 && !have["e" + e]) altMiss++; });
         var target = style === "easy" ? 4 : (style === "nobass" ? 4 : 5);
         var sc = -Math.abs(notes.length - target) * 1.2 + nExt * 1.7 - altMiss * 0.8 + (have["5"] && !ext.length ? 0.3 : 0) - fmin * 0.12;
@@ -14910,7 +14910,8 @@ function biabToTex(p, d, opt) {
 }
 
 async function biabEnsureTab(_sg) {
-  if (_sg.tabKey) return;
+  if (_sg.tabKey && /_(full|easy|nobass)$/.test(_sg.tabKey)) return;
+  var _oldTk = _sg.tabKey; _sg.tabKey = null;
   var _b64 = await imgDbGet(_sg.biabKey);
   if (!_b64) throw new Error("Fichier Band-in-a-Box introuvable");
   var _d = _base64ToBytes(_b64), _p = biabParse(_d);
@@ -14925,6 +14926,14 @@ async function biabEnsureTab(_sg) {
   if ((_sg.tags || "").indexOf("tablature-gp") < 0) _sg.tags = ((_sg.tags || "") + " tablature-gp").trim();
   dbSave();
 }
+setTimeout(async function biabMigrate() {
+  try {
+    for (var _i = 0; _i < songs.length; _i++) {
+      var _g = songs[_i];
+      if (_g && _g.biabKey && _g.tabKey && !/_(full|easy|nobass)$/.test(_g.tabKey)) { await biabEnsureTab(_g); if (typeof save === "function") save(); }
+    }
+  } catch (_e) {}
+}, 5000);
 async function biabSetStyle(_st) {
   var _sg = mvrCurSong(); if (!_sg || !_sg.biabKey || _sg.chordStyle === _st) return;
   try { mvrNavClose(); } catch (_e) {}
@@ -19362,7 +19371,7 @@ $('grille').value=S.text; fillSongs(); renderStyles(); syncCtl(); rebuild();
 <!-- Marqueur de version — mis à jour à chaque livraison -->
 <div style="position:fixed;bottom:2px;right:6px;font-size:9px;color:var(--tx3);
             opacity:.5;z-index:10;font-family:var(--font-mono);pointer-events:none">
-  v2.191.128 · 10/12/2026<span id="license-watermark"></span>
+  v2.191.129 · 10/12/2026<span id="license-watermark"></span>
 </div>
 <script>
   if(typeof LICENSED_TO === 'string' && LICENSED_TO.trim()){
