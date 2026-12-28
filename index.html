@@ -1629,7 +1629,7 @@ html body.touch-ui:not([data-page="scene"]) #pages{padding-bottom:24px!important
       <rect x="22" y="43" width="96" height="17" rx="8.5" fill="#6BA5F2"></rect>
       <rect x="26" y="70" width="72" height="12" rx="6" fill="#4A5468"></rect>
       <rect x="26" y="90" width="44" height="12" rx="6" fill="#3A4354"></rect>
-    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.127</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
+    </svg></span> MVR <span class="ver" id="topbar-version">v2.191.128</span> <button class="btn-sm" id="fs-top" onclick="toggleImmersive()" title="Plein écran" style="margin-left:8px">⛶</button></h1>
 </div>
 
 <div id="pages">
@@ -8980,6 +8980,12 @@ function tabTrackFr(_n, _i) {
 function tabTrackName(_t, _i) {
   return tabTrackFr(_t.name || _t.shortName, _i);
 }
+/* v2.191.128 : pistes sans aucune note masquées dans les listes de pistes */
+function tabTrackEmpty(_t) {
+  try {
+    return !(_t.staves || []).some(function (_st) { return (_st.bars || []).some(function (_br) { return (_br.voices || []).some(function (_v) { return (_v.beats || []).some(function (_b) { return !_b.isRest && _b.notes && _b.notes.length; }); }); }); });
+  } catch (_e) { return false; }
+}
 function tabMixerRow(_t, _i, _refresh) {
   /* v2.191.118 : liste unique façon Songsterr — toucher la ligne affiche la piste ; solo, muet et volume par piste */
   var _m = tabSongRef.tabMuted || [], _muted = _m.indexOf(_i) >= 0;
@@ -9034,7 +9040,9 @@ function tabBuildMuteMenu(_bar) {
     _panel.innerHTML = "";
     var _m = tabSongRef.tabMuted || [];
     var _nm = 0;
+    var _allEmpty = tabScoreRef.tracks.every(tabTrackEmpty);
     tabScoreRef.tracks.forEach(function (_t, _i) {
+      if (!_allEmpty && tabTrackEmpty(_t)) return;
       var _muted = _m.indexOf(_i) >= 0;
       if (_muted) _nm++;
       _panel.appendChild(tabMixerRow(_t, _i, _refresh));
@@ -9267,7 +9275,7 @@ function tabBuildSheet(_bar) {
     if (tabScoreRef && tabScoreRef.tracks.length >= 2) {
       var _mix = _mk("div", "sh-r col"); _mix.appendChild(_mk("span", "", function (_e) { _e.textContent = "Pistes : toucher pour afficher · 🎧 solo · 🔊 muet · curseur = volume"; }));
       var _ml = document.createElement("div"); _ml.style.cssText = "grid-column:1/-1;width:100%;max-height:70vh;overflow:auto;border-radius:10px;background:transparent";
-      var _mref = function () { _ml.innerHTML = ""; tabScoreRef.tracks.forEach(function (_t, _i) { _ml.appendChild(tabMixerRow(_t, _i, _mref)); }); };
+      var _mref = function () { _ml.innerHTML = ""; var _ae = tabScoreRef.tracks.every(tabTrackEmpty); tabScoreRef.tracks.forEach(function (_t, _i) { if (!_ae && tabTrackEmpty(_t)) return; _ml.appendChild(tabMixerRow(_t, _i, _mref)); }); };
       _mref(); _mix.appendChild(_ml); _popP.appendChild(_mix);
     }
   } catch (_em) {}
@@ -9415,7 +9423,7 @@ function scBuildMetro(_p) {
   _p.appendChild(scRow("Levée (temps)", scSelect([["0", "0"], ["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"]], String(typeof gpLeadInBeats === "number" ? gpLeadInBeats : 0), function (_v) { setLeadInBeats(+_v); })));
 }
 function scBuildDisp(_p) {
-  var _vs = mvrCurSong(); if (_vs && (_vs.tabKey || _vs.biabKey)) { var _vr = document.createElement("div"); _vr.className = "sh-r col"; var _vl = document.createElement("span"); _vl.textContent = "Vue"; _vr.appendChild(_vl); _vr.appendChild(mvrViewChips()); _p.appendChild(_vr);
+  var _vs = mvrCurSong(); if (_vs && (_vs.tabKey || _vs.biabKey)) { var _vr = document.createElement("div"); _vr.className = "sh-r col"; var _vl = document.createElement("span"); _vl.textContent = "Vue"; _vr.appendChild(_vl); _vr.appendChild(mvrViewChips()); _p.appendChild(_vr); if (_vs.biabKey && _vs.tabKey) { var _vd = document.createElement("div"); _vd.className = "sh-r col"; var _vdl = document.createElement("span"); _vdl.textContent = "Doigtés d'accords"; _vd.appendChild(_vdl); _vd.appendChild(mvrBiabStyleChips()); _p.appendChild(_vd); }
     /* v2.191.99 : choix de notation (dont « Tab seule ») dans Affichage de la scène */
     var _nr = document.createElement("div"); _nr.className = "sh-r col"; _nr.setAttribute("data-modes", "tab");
     var _nl = document.createElement("span"); _nl.textContent = "Notation"; _nr.appendChild(_nl);
@@ -9762,7 +9770,7 @@ function mvrNavOpen() {
   _pb.onclick = function (_e) { _e.stopPropagation(); mvrPrintSong(); };
   _hb.appendChild(_pb);
   var _vs0 = mvrCurSong(); var _ov = _m.querySelector(".nm-vue"); if (_ov) _ov.remove();
-  if (_vs0 && (_vs0.tabKey || _vs0.biabKey)) { var _vw = document.createElement("div"); _vw.className = "nm-vue"; _vw.innerHTML = '<div style="font-size:11px;letter-spacing:.08em;color:#7B8496;margin:10px 4px 6px">VUE</div>'; _vw.appendChild(mvrViewChips()); /* v2.191.99 : la Vue est regroupée dans le sous-menu Affichage */ }
+  if (_vs0 && (_vs0.tabKey || _vs0.biabKey)) { var _vw = document.createElement("div"); _vw.className = "nm-vue"; _vw.innerHTML = '<div style="font-size:11px;letter-spacing:.08em;color:#7B8496;margin:10px 4px 6px">VUE</div>'; _vw.appendChild(mvrViewChips()); if (_vs0.biabKey && _vs0.tabKey) { var _vwd = document.createElement("div"); _vwd.className = "nm-vue"; _vwd.innerHTML = '<div style="font-size:11px;letter-spacing:.08em;color:#7B8496;margin:10px 4px 6px">DOIGTÉS D\'ACCORDS</div>'; _vwd.appendChild(mvrBiabStyleChips()); } /* v2.191.99 : la Vue est regroupée dans le sous-menu Affichage */ }
   var _g0 = _m.querySelector(".nm-grid"); if (_g0 && _hb.children.length) _g0.parentNode.insertBefore(_hb, _g0.nextSibling);
   _m.classList.add("open");
 }
@@ -10081,7 +10089,9 @@ function tabBuildTrackBar(_score, _song, _at) {
   _lab.textContent = "Instrument :";
   var _sel = document.createElement("select"); _sel.className = "tab-track-sel";
   _sel.style.cssText = "background:#2E3645;color:#E8ECF2;border:1px solid #4A5468;border-radius:8px;padding:6px 10px;font-size:14px;max-width:70%";
+  var _allE = _score.tracks.every(tabTrackEmpty);
   _score.tracks.forEach(function (_t, _i) {
+    if (!_allE && tabTrackEmpty(_t) && _i !== _song.tabTrack) return;
     var _o = document.createElement("option");
     _o.value = _i;
     _o.textContent = tabTrackName(_t, _i);
@@ -14716,58 +14726,113 @@ function biabMelody(d, p) {
   }
   return out;
 }
-function biabTones(name) {
-  var m = /^([A-G][b#]?)([^\/]*)/.exec(name) || [0, "C", ""], q = m[2], t = {};
-  var minor = /^m(?!aj)|^dim|^m7b5/.test(q) || /^min/.test(q);
-  var third = /sus4/.test(q) ? 5 : /sus2|^2/.test(q) ? 2 : (minor ? 3 : 4);
-  var fifth = /b5|dim/.test(q) ? 6 : (/#5|aug|\+/.test(q) ? 8 : 7);
-  var sev = null;
-  if (/dim/.test(q) && !/m7b5/.test(q)) sev = 9;
-  else if (/maj(7|9|11|13)|mMaj/.test(q)) sev = 11;
-  else if (/(7|9|11|13)/.test(q)) sev = 10;
-  else if (/6/.test(q)) sev = 9;
-  return { third: third, fifth: fifth, sev: sev };
-}
 var _BT_PC = { C: 0, "C#": 1, Db: 1, D: 2, "D#": 3, Eb: 3, E: 4, F: 5, "F#": 6, Gb: 6, G: 7, "G#": 8, Ab: 8, A: 9, "A#": 10, Bb: 10, B: 11 };
-function biabVoicing(name) {
-  var m = /^([A-G][b#]?)/.exec(name); if (!m) return null;
-  var root = _BT_PC[m[1]], t = biabTones(name);
-  var set = {}; set[root] = "r"; set[(root + t.third) % 12] = "3"; set[(root + t.fifth) % 12] = "5"; if (t.sev !== null) set[(root + t.sev) % 12] = "7";
-  var best = null, bs = -1e9;
-  for (var fmin = 0; fmin <= 11; fmin++) {
-    var res = new Array(6);
-    (function dfs(si, played, pcs, notes) {
+/* Analyse d'un nom d'accord. Retourne null si le nom n'est pas entièrement compris (on affichera alors le nom seul). */
+function biabParseChord(name) {
+  var m = /^([A-G][b#]?)([^\/]*)(?:\/([A-G][b#]?))?$/.exec(String(name || "").trim().replace("6/9", "69"));
+  if (!m) return null;
+  var o = { root: _BT_PC[m[1]], third: 4, fifth: 7, sev: null, ext: [], power: false }, s = m[2], g;
+  var eat = function (re, fn) { var x = re.exec(s); if (!x) return false; s = s.slice(x[0].length); fn(x); return true; };
+  var addExt = function (v) { if (o.ext.indexOf(v) < 0) o.ext.push(v); };
+  var hasQual = eat(/^(?:mMaj7|m\(maj7\)|mM7)/, function () { o.third = 3; o.sev = 11; })
+    || eat(/^m7b5/, function () { o.third = 3; o.fifth = 6; o.sev = 10; })
+    || eat(/^dim7/, function () { o.third = 3; o.fifth = 6; o.sev = 9; })
+    || eat(/^dim/, function () { o.third = 3; o.fifth = 6; })
+    || eat(/^(?:maj|M)(13|9|7|11)?/, function (x) { o.sev = 11; if (x[1] === "9" || x[1] === "13") addExt(2); if (x[1] === "13") addExt(9); if (x[1] === "11") { addExt(2); addExt(5); } })
+    || eat(/^(?:min|m)(13|11|9|7|6\/9|69|6)?/, function (x) { o.third = 3; var q = x[1]; if (q === "6") o.sev = 9; else if (q === "6/9" || q === "69") { o.sev = 9; addExt(2); } else if (q) { o.sev = 10; if (q !== "7") addExt(2); if (q === "11" || q === "13") addExt(5); if (q === "13") addExt(9); } })
+    || eat(/^(?:aug|\+)(7|9)?/, function (x) { o.fifth = 8; if (x[1]) { o.sev = 10; if (x[1] === "9") addExt(2); } })
+    || eat(/^sus(4|2)?/, function (x) { o.third = x[1] === "2" ? 2 : 5; })
+    || eat(/^(13|11|9|7)/, function (x) { o.sev = 10; if (x[1] !== "7") addExt(2); if (x[1] === "11") addExt(5); if (x[1] === "13") addExt(9); })
+    || eat(/^(?:6\/9|69)/, function () { o.sev = 9; addExt(2); })
+    || eat(/^6/, function () { o.sev = 9; })
+    || eat(/^5(?!b)/, function () { o.power = true; });
+  if (!hasQual && s && !/^(add|\(|b|#|2|\+|\/)/.test(s)) return null;
+  var guard = 0;
+  while (s && guard++ < 12) {
+    if (eat(/^sus(4|2)?/, function (x) { o.third = x[1] === "2" ? 2 : 5; })) continue;
+    if (eat(/^add9|^2/, function () { addExt(2); })) continue;
+    if (eat(/^add11/, function () { addExt(5); })) continue;
+    if (eat(/^\(?b5\)?/, function () { o.fifth = 6; })) continue;
+    if (eat(/^#5/, function () { o.fifth = 8; })) continue;
+    if (eat(/^b9/, function () { o.ext = o.ext.filter(function (v) { return v !== 2; }); addExt(1); })) continue;
+    if (eat(/^#9/, function () { o.ext = o.ext.filter(function (v) { return v !== 2; }); addExt(3); })) continue;
+    if (eat(/^#11/, function () { o.ext = o.ext.filter(function (v) { return v !== 5; }); addExt(6); })) continue;
+    if (eat(/^b13/, function () { o.ext = o.ext.filter(function (v) { return v !== 9; }); addExt(8); })) continue;
+    return null;
+  }
+  if (s) return null;
+  /* 13e avec b13 / 9 altérée : l'intervalle 9 (13e naturelle) a pu être retiré ; rien à faire */
+  o.alt = o.ext.filter(function (v) { return v === 1 || v === 3 || v === 6 || v === 8; });
+  return o;
+}
+/* Doigtés candidats d'un accord (toutes tonalités : calculés d'après les notes de l'accord).
+   style : "full" (complet, avec extensions), "easy" (facile : 4 cordes, sans extensions), "nobass" (sans la basse : cordes aiguës) */
+function biabVoicings(name, style) {
+  var c = biabParseChord(name); if (!c) return null;
+  style = style || "full";
+  var root = c.root, ext = style === "easy" ? [] : c.ext.slice();
+  var allowed = {}; allowed[root] = "r";
+  if (!c.power) allowed[(root + c.third) % 12] = "3";
+  allowed[(root + c.fifth) % 12] = "5";
+  if (c.sev !== null) allowed[(root + c.sev) % 12] = "7";
+  ext.forEach(function (e) { allowed[(root + e) % 12] = "e" + e; });
+  var out = [], seen = {};
+  var firstS = style === "nobass" ? 1 : 0;
+  for (var fmin = 0; fmin <= 12; fmin++) {
+    (function dfs(si, played, notes) {
       if (si === 6) {
-        if (notes.length < 3) return;
-        var low = notes[0];
-        if (((low.p % 12) !== root)) return;
-        var have = {}; notes.forEach(function (n) { have[set[n.p % 12]] = 1; });
-        if (!have["3"]) return; if (t.sev !== null && !have["7"]) return;
-        var sc = -Math.abs(notes.length - 4.5) * 1.5 + (have["5"] ? 0.3 : 0) - fmin * 0.12 - (low.s === 5 ? 0.3 : 0);
-        var fr = notes.map(function (n) { return n.f; }), span = Math.max.apply(0, fr) - Math.min.apply(0, fr.filter(function (x) { return x > 0; }).concat([99]));
-        if (span > 3) sc -= 5;
-        if (sc > bs) { bs = sc; best = notes.map(function (n) { return n.f + "." + (n.s + 1 === 0 ? 0 : (6 - n.s)); }); best = notes.slice(); }
+        if (notes.length < (c.power ? 2 : 3)) return;
+        var have = {}; notes.forEach(function (n) { have[allowed[n.p % 12]] = 1; });
+        if (style !== "nobass" && (notes[0].p % 12) !== root) return;
+        if (style === "nobass" && notes[0].s === 0) return;
+        if (!c.power && !have["3"]) return;
+        if (c.sev !== null && !have["7"]) return;
+        var fr = notes.map(function (n) { return n.f; }), pos = fr.filter(function (x) { return x > 0; });
+        var span = pos.length ? Math.max.apply(0, pos) - Math.min.apply(0, pos) : 0;
+        if (span > 3) return;
+        var nExt = 0; ext.forEach(function (e) { if (have["e" + e]) nExt++; });
+        var altMiss = 0; c.alt.forEach(function (e) { if (ext.indexOf(e) >= 0 && !have["e" + e]) altMiss++; });
+        var target = style === "easy" ? 4 : (style === "nobass" ? 4 : 5);
+        var sc = -Math.abs(notes.length - target) * 1.2 + nExt * 1.7 - altMiss * 0.8 + (have["5"] && !ext.length ? 0.3 : 0) - fmin * 0.12;
+        if (style === "easy" && notes.some(function (n) { return n.f === 0 && n.s >= 2 && false; })) sc += 0;
+        var key = notes.map(function (n) { return n.f + "." + (6 - n.s); }).join(" ");
+        if (seen[key]) return; seen[key] = 1;
+        out.push({ frets: notes.map(function (n) { return n.f + "." + (6 - n.s); }), score: sc, center: pos.length ? pos.reduce(function (a, b) { return a + b; }, 0) / pos.length : 0, n: notes.length });
         return;
       }
-      /* corde si : 0 = grave (6e). options : mute ou fret dans la fenêtre */
       var open = _BT_TUNING[5 - si];
-      if (!played) dfs(si + 1, false, pcs, notes);
-      for (var f = (fmin <= 2 ? 0 : fmin); f <= fmin + 3; f++) {
+      if (!played && si >= firstS - 0) dfs(si + 1, false, notes);
+      else if (!played && si < firstS) { dfs(si + 1, false, notes); }
+      if (si >= firstS || played) for (var f = (fmin <= 2 ? 0 : fmin); f <= fmin + 3; f++) {
         var p = open + f;
-        if (!set[p % 12]) continue;
-        dfs(si + 1, true, pcs, notes.concat([{ s: si, f: f, p: p }]));
+        if (!allowed[p % 12]) continue;
+        dfs(si + 1, true, notes.concat([{ s: si, f: f, p: p }]));
       }
-      if (played) { /* arrêt : le reste muet */
-        dfs(6, true, pcs, notes);
-      }
-    })(0, false, {}, []);
+      if (played) dfs(6, true, notes);
+    })(0, false, []);
   }
-  if (!best) return null;
-  return best.map(function (n) { return n.f + "." + (6 - n.s); });
+  out.sort(function (a, b) { return b.score - a.score; });
+  return out.slice(0, 8);
 }
+/* Choix d'une suite de doigtés : on garde la position la plus proche de l'accord précédent. */
+function biabPickVoicings(names, style) {
+  var prev = null, res = [];
+  names.forEach(function (nm) {
+    var cs = nm ? biabVoicings(nm, style) : null;
+    if (!cs || !cs.length) { res.push(null); return; }
+    var best = null, bs = -1e9;
+    cs.forEach(function (v) {
+      var sc = v.score - (prev === null ? 0 : 0.45 * Math.abs(v.center - prev));
+      if (sc > bs) { bs = sc; best = v; }
+    });
+    prev = best.center; res.push(best.frets);
+  });
+  return res;
+}
+
 function biabToTex(p, d, opt) {
   opt = opt || {};
-  var num = p.num || 4, barT = num * 120, nb = p.end > 0 ? p.end : (p.chords.length ? p.chords[p.chords.length - 1].bar + 2 : 8);
+  var num = p.num || 4, barT = num * 120, nb = p.end > 0 ? p.end : (p.chords.length ? p.chords[p.chords.length - 1].bar + 1 : 8);
   var mel = biabMelody(d, p).filter(function (n) { return n.tick < nb * barT; });
   /* quantification à la croche (60 ticks) ; 1 note par case */
   var slots = {};
@@ -14815,24 +14880,28 @@ function biabToTex(p, d, opt) {
     }
     barsTxt.push(toks.join(" "));
   }
-  /* accords */
-  var cur = null, cbars = [];
+  /* accords : doigtés selon le style choisi, position la plus proche de l'accord précédent ; accord inconnu = nom seul */
+  var cur = null, cparts = [], allNames = [];
   for (var b2 = 0; b2 < nb; b2++) {
     var hs = chBy[b2] || [], parts = [];
-    if (!hs.length) { if (cur) parts.push([cur, num]); else parts.push(["", num]); }
+    if (!hs.length) { parts.push([cur || "", num]); }
     else {
       if (hs[0].pos > 0 && cur) parts.push([cur, hs[0].pos]);
       hs.forEach(function (c, k) { var nx = k + 1 < hs.length ? hs[k + 1].pos : num; cur = c.name; parts.push([c.name, nx - c.pos]); });
     }
+    parts.forEach(function (pt) { allNames.push(pt[0]); });
+    cparts.push(parts);
+  }
+  var picks = biabPickVoicings(allNames, opt.style || "full"), pi = 0, cbars = [];
+  cparts.forEach(function (parts) {
     var toks2 = [];
     parts.forEach(function (pt) {
-      var q = { 4: "1", 3: "2", 2: "2", 1: "4" }[pt[1]] || "4", dt = pt[1] === 3;
+      var v = picks[pi++], q = { 4: "1", 3: "2", 2: "2", 1: "4" }[pt[1]] || "4", dt = pt[1] === 3;
       if (!pt[0]) { toks2.push("r." + q + (dt ? " {d}" : "")); return; }
-      var v = biabVoicing(pt[0]);
-      toks2.push((v ? "(" + v.join(" ") + ")" : "r") + "." + q + " {" + (dt ? "d " : "") + 'ch "' + pt[0] + '"}');
+      toks2.push((v ? "(" + v.join(" ") + ")" : "r") + "." + q + " {" + (dt ? "d " : "") + 'ch "' + pt[0].replace(/"/g, "") + '"}');
     });
     cbars.push(toks2.join(" "));
-  }
+  });
   var head = '\\title "' + (p.title || "").replace(/"/g, "'") + '"\n\\tempo ' + (p.bpm || 100) + "\n";
   var tex = head;
   if (opt.melody !== false) tex += '\\track "Mélodie"\n\\staff {tabs}\n\\ts ' + num + " 4\n" + barsTxt.join(" |\n") + " |\n";
@@ -14845,16 +14914,35 @@ async function biabEnsureTab(_sg) {
   var _b64 = await imgDbGet(_sg.biabKey);
   if (!_b64) throw new Error("Fichier Band-in-a-Box introuvable");
   var _d = _base64ToBytes(_b64), _p = biabParse(_d);
-  var _tex = biabToTex(_p, _d);
+  var _tex = biabToTex(_p, _d, { style: _sg.chordStyle || "full" });
   var _at = await _ensureAlphaTab();
   var _set = new _at.Settings();
   var _imp = new _at.importer.AlphaTexImporter(); _imp.initFromString(_tex, _set);
   var _bytes = new _at.exporter.Gp7Exporter().export(_imp.readScore(), _set);
-  var _key = "tab_" + _sg.id;
+  var _key = "tab_" + _sg.id + "_" + (_sg.chordStyle || "full");
   await imgDbPut(_key, _bytesToBase64(new Uint8Array(_bytes)));
   _sg.tabKey = _key; _sg.viewMode = "";
   if ((_sg.tags || "").indexOf("tablature-gp") < 0) _sg.tags = ((_sg.tags || "") + " tablature-gp").trim();
   dbSave();
+}
+async function biabSetStyle(_st) {
+  var _sg = mvrCurSong(); if (!_sg || !_sg.biabKey || _sg.chordStyle === _st) return;
+  try { mvrNavClose(); } catch (_e) {}
+  var _old = _sg.tabKey;
+  _sg.chordStyle = _st; _sg.tabKey = null;
+  try { await biabEnsureTab(_sg); if (_old) { try { await imgDbDelete(_old); } catch (_e) {} } }
+  catch (_e) { _sg.tabKey = _old; await mvrTell("Doigtés impossibles : " + (_e && _e.message || "erreur")); return; }
+  renderScene();
+}
+function mvrBiabStyleChips() {
+  var _sg = mvrCurSong(), _cur = (_sg && _sg.chordStyle) || "full";
+  var _w = document.createElement("div"); _w.className = "sh-seg"; _w.style.flexWrap = "wrap";
+  [["Complet", "full"], ["Facile", "easy"], ["Sans la basse", "nobass"]].forEach(function (_a) {
+    var _b = document.createElement("button"); _b.className = "sh-chip" + (_cur === _a[1] ? " on" : ""); _b.textContent = _a[0];
+    _b.onclick = function (_e) { _e.stopPropagation(); biabSetStyle(_a[1]); };
+    _w.appendChild(_b);
+  });
+  return _w;
 }
 async function biabToTabSong() {
   var _st = document.getElementById("sm-biab-status");
@@ -19274,7 +19362,7 @@ $('grille').value=S.text; fillSongs(); renderStyles(); syncCtl(); rebuild();
 <!-- Marqueur de version — mis à jour à chaque livraison -->
 <div style="position:fixed;bottom:2px;right:6px;font-size:9px;color:var(--tx3);
             opacity:.5;z-index:10;font-family:var(--font-mono);pointer-events:none">
-  v2.191.127 · 10/12/2026<span id="license-watermark"></span>
+  v2.191.128 · 10/12/2026<span id="license-watermark"></span>
 </div>
 <script>
   if(typeof LICENSED_TO === 'string' && LICENSED_TO.trim()){
